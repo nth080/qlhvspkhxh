@@ -156,7 +156,7 @@ const p2=n=>String(n).padStart(2,'0'),ymd=()=>{const d=new Date();return d.getFu
 const ft=t=>new Date(t).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',year:'numeric'});
 const nowStr=()=>{const d=new Date();return `${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}|${p2(d.getDate())}/${p2(d.getMonth()+1)}/${d.getFullYear()}`};
 
-/* ----- Dữ liệu và Firebase v3.0.1: mỗi đối tượng 1 document, bài viết phân trang, ảnh lưu riêng ----- */
+/* ----- Dữ liệu và Firebase v3.0.2: mỗi đối tượng 1 document, bài viết phân trang, ảnh lưu riêng ----- */
 const firebaseConfig={apiKey:"AIzaSyBvsAA7DErr_lcgytpfSPqai6ohE8E1z70",authDomain:"ql-lch.firebaseapp.com",projectId:"ql-lch",storageBucket:"ql-lch.firebasestorage.app",messagingSenderId:"478903908368",appId:"1:478903908368:web:3daad0408c89bad5303295"};
 let db=null;try{firebase.initializeApp(firebaseConfig);db=firebase.firestore()}catch(e){console.error(e)}
 const colr=n=>db.collection('lc2_'+n),ld=k=>{try{return JSON.parse(localStorage.getItem('lc3_'+k))}catch(e){}};
@@ -241,7 +241,7 @@ async function backup(btn){
  if(!user||!isM()){toast('Chỉ Liên Chi hội trưởng và Liên Chi hội phó được sao lưu.');return}
  if(!db){toast('Chưa kết nối được Firebase.');return}
  const old=btn.textContent;btn.disabled=true;btn.textContent='Đang sao lưu...';
- try{const out={app:'quan-ly-lien-chi-hoi',version:'v3.0.1',project:firebaseConfig.projectId,at:new Date().toISOString(),by:adm().name+' ('+ROLE[adm().role]+')',data:{}};
+ try{const out={app:'quan-ly-lien-chi-hoi',version:'v3.0.2',project:firebaseConfig.projectId,at:new Date().toISOString(),by:adm().name+' ('+ROLE[adm().role]+')',data:{}};
   for(const n of ['cfg',...CN,'imgs','ck']){const sn=await colr(n).get();out.data[n]=sn.docs.map(d=>({id:d.id,data:d.data()}))}
   const cnt=Object.values(out.data).reduce((s,a)=>s+a.length,0);
   const u=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'})),a=document.createElement('a');
@@ -309,7 +309,7 @@ function renderLogin(){const ad=role=='ad',hv=role=='hv';
  :`<div class="f"><label for="ln">${ad?'Họ và tên hoặc MSSV':'Mã số sinh viên'}</label><input id="ln"></div><div class="f"><label for="lp">Mật khẩu</label><input id="lp" type="password" onkeydown="if(event.key==='Enter')login()"></div>`}
  <button class="p" style="width:100%" id="lb" onclick="login()">Đăng nhập</button>
  ${ad?'<div style="text-align:center;margin-top:10px"><button class="fgl" onclick="openForgot()">Quên mật khẩu?</button></div><div class="hint">Liên Chi hội trưởng đăng nhập lần đầu: tên “Liên Chi hội trưởng”, mật khẩu mặc định “lienchi123”. Hãy đổi mật khẩu và thiết lập mã khôi phục tại mục Quyền riêng tư sau khi đăng nhập.</div>':''}
- <button style="width:100%;margin-top:12px" onclick="renderPub()">← Về trang thông tin hoạt động</button>${themeUI()}<div class="ver" style="color:var(--mute)">Phiên bản v3.0.1</div></div>`}
+ <button style="width:100%;margin-top:12px" onclick="renderPub()">← Về trang thông tin hoạt động</button>${themeUI()}<div class="ver" style="color:var(--mute)">Phiên bản v3.0.2</div></div>`}
 async function login(){const b=$('#lb');b.disabled=true;const v=s=>($(s)||{}).value||'';
  try{await pull('all');await ensurePw();
   if(role=='hv'){const n=nk(v('#ln')),c=v('#lc').trim(),m=allMem().find(x=>nk(x.name)==n&&x.mssv==c);if(!m){toast('Tên và MSSV chưa khớp với danh sách chi hội.');return}user={t:'hv',id:m.id}}
@@ -337,7 +337,7 @@ function render(){if(!user)return;if(!cur()){logout();return}
  const sc=($('.navs')||{}).scrollTop||0,sy=window.scrollY,same=lastV==view;lastV=view;
  $('#app').innerHTML=`<aside>${logoImg()}<h2>${t=='ad'?esc(S.khoa):'Chi hội '+esc(chi(t=='ch'?user.id:mem(user.id).cid).name)}</h2><div class="who">${ROLE[rl()]}: ${esc(dispName())}</div>
  <div class="navs">${NAV.map(g=>g.s?`<button class="nav ${g.s.some(s=>s[0]==view)?'on':''}" onclick="tgG('${g.k}')"><span>${g.l}</span><span>${openG.has(g.k)?'▾':'▸'}</span></button>${openG.has(g.k)?g.s.map(s=>`<button class="nav sub ${view==s[0]?'on':''}" onclick="view='${s[0]}';render()">${s[1]}</button>`).join(''):''}`:`<button class="nav ${view==g.k?'on':''}" onclick="view='${g.k}';render()">${g.l}</button>`).join('')}</div>
- <div class="bot">${themeUI()}${isT()?`<button class="o" onclick="ask('Đổi tên Liên Chi hội','Tên mới (VD: Khoa Sư phạm Khoa học Xã hội)',S.khoa,v=>{if(!v)return false;S.khoa=v;save();render()})">Đổi tên Liên Chi hội</button>`:''}${isM()?`<button class="o" onclick="backup(this)">Sao lưu dữ liệu</button>`:''}<button class="o" onclick="logout()">Đăng xuất</button><div class="ver">Phiên bản v3.0.1</div></div></aside><main>${V[view]()}</main>`;
+ <div class="bot">${themeUI()}${isT()?`<button class="o" onclick="ask('Đổi tên Liên Chi hội','Tên mới (VD: Khoa Sư phạm Khoa học Xã hội)',S.khoa,v=>{if(!v)return false;S.khoa=v;save();render()})">Đổi tên Liên Chi hội</button>`:''}${isM()?`<button class="o" onclick="backup(this)">Sao lưu dữ liệu</button>`:''}<button class="o" onclick="logout()">Đăng xuất</button><div class="ver">Phiên bản v3.0.2</div></div></aside><main>${V[view]()}</main>`;
  const nv=$('.navs');if(nv)nv.scrollTop=sc;if(same)window.scrollTo(0,sy);
 clampFix()}
 function clampFix(){document.querySelectorAll('.cap.cl').forEach(e=>{if(e.nextElementSibling&&e.scrollHeight>e.clientHeight+1)e.nextElementSibling.hidden=false})}
@@ -375,7 +375,7 @@ const lbShow=()=>{$('#lbImg').src=lb.im[lb.i];$('#lbN').textContent=(lb.t?lb.t[l
 function renderPub(){scr='pub';$('#login').hidden=true;$('#app').hidden=true;const pb=$('#pub');pb.hidden=false;
  pb.innerHTML=`<header class="ph">${logoImg()}<div class="pt"><strong>${esc(S.khoa)}</strong><span>Trang thông tin Liên Chi hội</span></div><div class="pa">${themeUI()}<button class="p" onclick="goLogin()">Đăng nhập</button></div></header>
  <div class="ptab"><button class="${pubView=='posts'?'on':''}" onclick="pubView='posts';renderPub()">Thông tin hoạt động</button><button class="${pubView=='bch'?'on':''}" onclick="pubView='bch';renderPub()">Ban chấp hành</button></div>
- <main class="pm">${pubView=='bch'?vBch():vPosts()}</main><div class="pver">Phiên bản v3.0.1</div>`;clampFix()}
+ <main class="pm">${pubView=='bch'?vBch():vPosts()}</main><div class="pver">Phiên bản v3.0.2</div>`;clampFix()}
 function goLogin(){scr='login';$('#pub').hidden=true;$('#login').hidden=false;renderLogin()}
 const needLogin=()=>{toast('Vui lòng đăng nhập để tương tác với bài viết.');goLogin()};
 
@@ -588,18 +588,22 @@ function ckToggle(id,p){const a=act(id);if(!a||!canEd(a))return;a.ck=a.ck||{};co
  save();render();ckLoad('aid',id).then(softRender);toast(s.on?'Đã cho phép điểm danh '+PHN[p]+'. Hội viên đã được duyệt có thể quét mã QR.':'Đã đóng điểm danh '+PHN[p]+'.')}
 const ckRefresh=id=>ckLoad('aid',id).then(()=>{render();toast('Đã làm mới dữ liệu điểm danh.')});
 function ckAdm(a){const ck=a.ck||{};return `<div style="border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0"><strong>Điểm danh</strong> ${ck.sync?`<span class="chip ok">Đã đồng bộ ${ft(ck.sync)}</span>`:''}
- <p class="hint" style="margin:4px 0 10px">Khi tới ngày hoạt động, bấm “Cho phép điểm danh”: hệ thống tạo mã QR riêng cho từng hội viên đã được duyệt. Hội viên đăng nhập, quét mã QR và chụp ảnh khuôn mặt. Điểm danh đầu buổi và cuối buổi làm tương tự. Xong hoạt động, bấm “Đồng bộ điểm danh”.</p>
+ <p class="hint" style="margin:4px 0 10px">Khi tới ngày hoạt động, bấm “Cho phép điểm danh”: hệ thống tạo mã QR riêng cho từng hội viên đã được duyệt. Hội viên đăng nhập, quét mã QR và chụp ảnh khuôn mặt. Điểm danh đầu buổi và cuối buổi làm tương tự. Xong hoạt động, bấm “Đồng bộ điểm danh”: hệ thống tính có mặt, vắng mặt rồi xóa ảnh khuôn mặt, chỉ giữ dữ liệu chữ.</p>
  <div class="row">${['in','out'].map(p=>{const s=ck[p]||{};return `<button class="s ${s.on?'d':'p'}" onclick="ckToggle('${a.id}','${p}')">${s.on?'Đóng':'Cho phép'} điểm danh ${PHN[p]}</button>`}).join('')}<button class="s" onclick="qrOpen('${a.id}')">Mã QR hội viên</button><button class="s" onclick="ckRefresh('${a.id}')">Làm mới</button><button class="s p" onclick="ckSync('${a.id}')">Đồng bộ điểm danh</button></div>${ckTable(a)}</div>`}
 function ckTable(a){const ph=ckUsed(a);if(!ph.length)return'<p class="hint" style="margin:8px 0 0">Chưa mở điểm danh.</p>';const rows=[];S.chis.forEach(c=>c.members.forEach(m=>{if(a.reg[m.id]=='ok')rows.push({c,m})}));
- const cell=(p,m)=>{const d=CKS[a.id+'_'+p+'_'+m.id];return d?`<img class="thumb" style="height:38px;margin:0 6px 0 0;vertical-align:middle" src="${d.photo}" alt="Ảnh điểm danh" onclick="ckLb('${a.id}','${m.id}')">${hm(d.at)}`:'<span style="color:var(--mute)">—</span>'};
+ const cell=(p,m)=>{const d=CKS[a.id+'_'+p+'_'+m.id];return d?`${d.photo?`<img class="thumb" style="height:38px;margin:0 6px 0 0;vertical-align:middle" src="${d.photo}" alt="Ảnh điểm danh" onclick="ckLb('${a.id}','${m.id}')">`:'✓ '}${hm(d.at)}`:'<span style="color:var(--mute)">—</span>'};
  const sum=ph.map(p=>PHN[p]+': '+rows.filter(r=>CKS[a.id+'_'+p+'_'+r.m.id]).length+'/'+rows.length).join(' · ');
  return `<div class="hint" style="margin:10px 0 4px">Đã điểm danh — ${sum}</div><div class="tw"><table class="t"><tr><th>Chi hội</th><th>MSSV</th><th>Họ và tên</th>${ph.map(p=>`<th>${PHN[p]}</th>`).join('')}</tr>${rows.map(r=>`<tr><td>${esc(r.c.name)}</td><td>${esc(r.m.mssv)}</td><td>${esc(r.m.name)}</td>${ph.map(p=>`<td>${cell(p,r.m)}</td>`).join('')}</tr>`).join('')||'<tr><td colspan="9">Chưa có hội viên được duyệt.</td></tr>'}</table></div>`}
-function ckLb(aid,mid){const t=[],im=[];['in','out'].forEach(p=>{const d=CKS[aid+'_'+p+'_'+mid];if(d){im.push(d.photo);t.push(mem(mid).name+' ('+PHN[p]+')')}});if(!im.length)return;lb={im,i:0,t};lbShow();dLb.showModal()}
+function ckLb(aid,mid){const t=[],im=[];['in','out'].forEach(p=>{const d=CKS[aid+'_'+p+'_'+mid];if(d&&d.photo){im.push(d.photo);t.push(mem(mid).name+' ('+PHN[p]+')')}});if(!im.length)return;lb={im,i:0,t};lbShow();dLb.showModal()}
+/* v3.0.2: sau khi đồng bộ, xóa ảnh khuôn mặt, chỉ giữ dữ liệu chữ (hội viên, buổi, giờ điểm danh) */
+async function ckStrip(id){if(!db)return 0;let n=0;try{const sn=await colr('ck').where('aid','==',id).get(),L=sn.docs.filter(d=>d.data().photo);
+ for(let i=0;i<L.length;i+=400){const b=db.batch();L.slice(i,i+400).forEach(d=>b.update(d.ref,{photo:firebase.firestore.FieldValue.delete()}));await b.commit()}
+ L.forEach(d=>{if(CKS[d.id])delete CKS[d.id].photo});n=L.length}catch(e){fbErr(e)}return n}
 async function ckSync(id){const a=act(id);if(!a||!canEd(a))return;const ph=ckUsed(a);if(!ph.length){toast('Chưa có dữ liệu điểm danh để đồng bộ.');return}
  await ckLoad('aid',id);if(!Object.keys(CKS).some(k=>k.startsWith(id+'_'))){toast('Chưa có hội viên nào điểm danh.');return}
- if(!confirm('Đồng bộ điểm danh: hội viên được duyệt và có điểm danh '+ph.map(p=>PHN[p]).join(' và ')+' được tính là tham gia, còn lại là vắng mặt. Kết quả này sẽ ghi đè kết quả mà Chi hội trưởng đã ghi nhận cho phong trào. Tiếp tục?'))return;
+ if(!confirm('Đồng bộ điểm danh: hội viên được duyệt và có điểm danh '+ph.map(p=>PHN[p]).join(' và ')+' được tính là tham gia, còn lại là vắng mặt. Kết quả này sẽ ghi đè kết quả mà Chi hội trưởng đã ghi nhận cho phong trào. Sau khi đồng bộ, toàn bộ ảnh khuôn mặt của phong trào này sẽ bị xóa vĩnh viễn, chỉ giữ dữ liệu chữ (ai điểm danh, lúc mấy giờ). Hãy xem ảnh đối chiếu xong rồi mới đồng bộ. Tiếp tục?'))return;
  let np=0,nv=0,nc=0;S.chis.forEach(c=>{const ok=c.members.filter(m=>a.reg[m.id]=='ok');if(!ok.length)return;const ids=c.members.map(m=>m.id),ab=ok.filter(m=>!ph.every(p=>CKS[id+'_'+p+'_'+m.id])).map(m=>m.id);a.absent=a.absent.filter(x=>!ids.includes(x)).concat(ab);a.done[c.id]=ab.length?'partial':'full';np+=ok.length-ab.length;nv+=ab.length;nc++});
- ph.forEach(p=>a.ck[p].on=false);a.ck.sync=Date.now();save();render();toast(`Đã đồng bộ: ${np} có mặt, ${nv} vắng mặt (${nc} chi hội).`)}
+ ph.forEach(p=>a.ck[p].on=false);a.ck.sync=Date.now();save();const nx=await ckStrip(id);render();toast(`Đã đồng bộ: ${np} có mặt, ${nv} vắng mặt (${nc} chi hội). Đã xóa ${nx} ảnh khuôn mặt, chỉ giữ dữ liệu chữ.`)}
 /* Mã QR */
 function qrSvg(text){if(typeof qrcode!='function')return'<span class="hint">Chưa tải được thư viện tạo mã QR.</span>';const q=qrcode(0,'M');q.addData(text);q.make();const n=q.getModuleCount();let d='';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+=`M${c+2} ${r+2}h1v1h-1z`;return `<svg viewBox="0 0 ${n+4} ${n+4}" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges" role="img" aria-label="Mã QR"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`}
 let qrA='',qrF='';
