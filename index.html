@@ -5,8 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Quản lý Liên Chi hội</title>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
@@ -29,6 +27,9 @@ label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px;font-weig
 .f{margin-bottom:14px}.hint{font-size:12px;color:var(--mute);margin-top:10px}
 .sws{display:flex;gap:8px;align-items:center;margin-top:14px}.sw{width:22px;height:22px;border-radius:50%;padding:0;border:0}.sw.on{transform:scale(1.25);box-shadow:0 0 0 2px #fff,0 0 0 3px #0008}.sw.mode{background:var(--card);color:var(--ink);border:1px solid var(--line);width:26px;height:26px;line-height:1}
 .app{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+.navx{background:none;color:#dbe8ff;border:1px solid rgba(255,255,255,.3);padding:6px 10px;border-radius:8px;margin:0 6px 8px;text-align:left;font-size:13px}
+.menubtn{display:none;position:sticky;top:8px;z-index:20;background:var(--blue);color:#fff;border:0;border-radius:8px;padding:8px 14px;margin:0 0 10px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.app.navoff{grid-template-columns:1fr}.app.navoff aside{display:none}.app.navoff .menubtn{display:inline-block}
 aside{background:var(--side);color:#fff;padding:20px 14px;display:flex;flex-direction:column;gap:4px}
 aside h2{font-size:16px;margin:0 6px 2px}aside .who{font-size:13px;opacity:.85;margin:0 6px 16px}
 aside .nav{color:#dbe8ff;background:none;border:0;text-align:left;padding:10px 12px;border-radius:8px}aside .nav.on{background:rgba(255,255,255,.18);color:#fff;font-weight:600}aside .nav:hover{background:rgba(255,255,255,.1)}
@@ -52,9 +53,9 @@ dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);co
 @media (max-width:760px){.app{grid-template-columns:1fr}aside{flex-direction:row;flex-wrap:wrap;padding:12px}aside .who,aside h2{width:100%;margin:0}aside .bot{margin:0;flex-direction:row;flex-wrap:wrap}main{padding:16px}}
 @media print{@page{size:A4 landscape;margin:12mm}body{background:#fff}.app,.login,.pub,dialog,#toast{display:none!important}#printRoot{display:block!important}}
 body{background:radial-gradient(1100px 520px at 100% -10%,color-mix(in srgb,var(--blue2) 16%,transparent),transparent),var(--bg)}
-aside{background:linear-gradient(175deg,var(--side),color-mix(in srgb,var(--side) 55%,#000));position:sticky;top:0;height:100vh;height:100dvh;overflow:hidden}
-.navs{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:4px}
-aside .bot{flex:none;padding-top:8px}aside .bot button.o{padding:8px 12px}
+aside{background:linear-gradient(175deg,var(--side),color-mix(in srgb,var(--side) 55%,#000));position:static;height:auto;overflow:visible}
+.navs{flex:none;overflow:visible;display:flex;flex-direction:column;gap:4px}
+aside .bot{flex:none;margin-top:14px;padding-top:8px}aside .bot button.o{padding:8px 12px}
 .card{border-radius:18px;box-shadow:0 1px 2px rgba(15,35,70,.05),0 10px 28px -14px rgba(15,35,70,.18)}
 button{border-radius:10px;transition:.15s}button.p{box-shadow:0 6px 14px -6px var(--blue)}button:active{transform:scale(.97)}
 .lbox{border-radius:20px}.login{background:linear-gradient(160deg,var(--tint),var(--bg))}
@@ -156,117 +157,217 @@ const p2=n=>String(n).padStart(2,'0'),ymd=()=>{const d=new Date();return d.getFu
 const ft=t=>new Date(t).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',year:'numeric'});
 const nowStr=()=>{const d=new Date();return `${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}|${p2(d.getDate())}/${p2(d.getMonth()+1)}/${d.getFullYear()}`};
 
-/* ----- Dữ liệu và Firebase v3.0.2: mỗi đối tượng 1 document, bài viết phân trang, ảnh lưu riêng ----- */
-const firebaseConfig={apiKey:"AIzaSyBvsAA7DErr_lcgytpfSPqai6ohE8E1z70",authDomain:"ql-lch.firebaseapp.com",projectId:"ql-lch",storageBucket:"ql-lch.firebasestorage.app",messagingSenderId:"478903908368",appId:"1:478903908368:web:3daad0408c89bad5303295"};
-let db=null;try{firebase.initializeApp(firebaseConfig);db=firebase.firestore()}catch(e){console.error(e)}
-const colr=n=>db.collection('lc2_'+n),ld=k=>{try{return JSON.parse(localStorage.getItem('lc3_'+k))}catch(e){}};
+/*<DATA>*/
+/* ----- Dữ liệu v4.0.1: lưu trên Google Drive qua Google Apps Script -----
+   Cấu hình: dán địa chỉ ứng dụng web (kết thúc bằng /exec) và API_KEY lấy từ hàm setup() của Apps Script. */
+let API_URL='https://script.google.com/macros/s/AKfycbzYuhGHDnxdwtlHPgHAPNkIkABuhVQGNI3Kba4W_FvlKa5ACWhGPrUs7Il3aUVFF1UBvA/exec';const API_KEY='e4bf7d5a8e4748f7ad971bd83a9cace9';
+try{const u=localStorage.getItem('lc3_api');if(u&&!/script\.google\.com\/macros\/s\/AKfycb/.test(API_URL))API_URL=u}catch(e){}
+const API_OK=()=>/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(API_URL)&&API_KEY.length>10;
+/* Nếu chưa có địa chỉ máy chủ: hỏi 1 lần rồi nhớ trong trình duyệt này */
+function askApi(){const u=(prompt('Dán địa chỉ ứng dụng web Apps Script (dạng https://script.google.com/macros/s/.../exec):')||'').trim();
+ if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u))return false;API_URL=u;try{localStorage.setItem('lc3_api',u)}catch(e){}return true}
+const ld=k=>{try{return JSON.parse(localStorage.getItem('lc3_'+k))}catch(e){}};
 try{localStorage.removeItem('lc3_M')}catch(e){}
 let S=ld('S')||{khoa:'Khoa Sư phạm Khoa học Xã hội',admins:[{id:'lcht0001',mssv:'LCHT',name:'Liên Chi hội trưởng',role:'truong',pw0:'lienchi123',chis:[],poster:true}],chis:[],acts:[]},M={bch:[],posts:[]};
-const PAGE=10,CHMAX=600000,CN=['admins','chis','acts','reviews','fb','bch','posts'];
+const PAGE=10,CN=['admins','chis','acts','reviews','fb','bch','posts'];
 const getA=n=>(n=='bch'||n=='posts'?M:S)[n],setA=(n,a)=>{(n=='bch'||n=='posts'?M:S)[n]=a};
 const FXN={chis:c=>{c.members=c.members||[];c.general=c.general||{};c.remarks=c.remarks||{};c.levels=c.levels||[{},{},{},{},{}]},acts:a=>{a.reg=a.reg||{};a.per=a.per||{};a.done=a.done||{};a.absent=a.absent||[];a.closed=!!a.closed;a.sum=!!a.sum;a.ck=a.ck||{}},posts:p=>{p.rx=p.rx||{};p.cm=p.cm||[];p.v=p.v||[]}},nop=()=>{};
 function fix(){S.khoa=S.khoa||'Khoa';S.admins=S.admins||[];S.chis=S.chis||[];S.acts=S.acts||[];S.reviews=S.reviews||[];S.fb=S.fb||[];M.bch=M.bch||[];M.posts=M.posts||[];for(const n in FXN)getA(n).forEach(FXN[n])}
 fix();
 const stab=v=>JSON.stringify(v,(k,x)=>x&&typeof x=='object'&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,y)=>(o[y]=x[y],o),{}):x),
  hsh=s=>{let x=0;for(let i=0;i<s.length;i++)x=(x*31+s.charCodeAt(i))|0;return s.length+':'+x},
- encd=(n,e)=>{if(n!='posts')return e;const r=Object.assign({},e);delete r.imgs;return r},byO=(a,b)=>(a._o||0)-(b._o||0);
+ encd=(n,e)=>{if(n!='posts')return e;const r=Object.assign({},e);delete r.imgs;return r},byO=(a,b)=>(a._o||0)-(b._o||0),
+ clone=x=>JSON.parse(JSON.stringify(x));
 let seqO=0;const nextO=()=>Date.now()*1000+(seqO++%1000);
-const BASE={cfg:{},admins:{},chis:{},acts:{},reviews:{},fb:{},bch:{},posts:{}},BASEJ={admins:{},chis:{},acts:{},reviews:{},fb:{},bch:{}},LOADED={},LS={},NC={},PG={more:false,last:null,busy:false};
-/* ghi theo từng trường (patch) và gộp thay đổi của người khác (rebase), tránh ghi đè làm mất dữ liệu khi nhiều người thao tác cùng lúc */
+/* BASE/BASEJ: bản đã đồng bộ với máy chủ; PAT/SRV/PF: thông tin riêng của bài viết */
+const BASE={cfg:{},admins:{},chis:{},acts:{},reviews:{},fb:{},bch:{},posts:{}},BASEJ={admins:{},chis:{},acts:{},reviews:{},fb:{},bch:{}},
+ REV={},LOADED={},LS={},PG={more:false,oldest:null,busy:false},PAT={},SRV={},PF={};
+/* ghi theo từng trường (patch) và gộp thay đổi của người khác (rebase) */
 const DEL='\u0000DEL',isO=x=>x&&typeof x=='object'&&!Array.isArray(x),
  diffO=(a,b)=>{if(!isO(a)||!isO(b))return JSON.stringify(a)===JSON.stringify(b)?undefined:b;const p={};let n=0;
   for(const k in b){if(!(k in a)){p[k]=b[k];n++;continue}const d=diffO(a[k],b[k]);if(d!==undefined){p[k]=d;n++}}
   for(const k in a)if(!(k in b)){p[k]=DEL;n++}
   return n?p:undefined},
- applyP=(t,p)=>{for(const k in p){const v=p[k];if(v===DEL)delete t[k];else if(isO(v)&&isO(t[k]))applyP(t[k],v);else t[k]=JSON.parse(JSON.stringify(v))}return t},
- toFS=p=>{const o={};for(const k in p){const v=p[k];o[k]=v===DEL?firebase.firestore.FieldValue.delete():isO(v)?toFS(v):v}return o};
-/* Tự cập nhật giao diện khi có thay đổi từ người khác; nếu đang gõ chữ hoặc đang mở hộp thoại thì chờ rồi làm lại, không bỏ qua */
+ applyP=(t,p)=>{for(const k in p){const v=p[k];if(v===DEL)delete t[k];else if(isO(v)&&isO(t[k]))applyP(t[k],v);else t[k]=JSON.parse(JSON.stringify(v))}return t};
+/* Tự cập nhật giao diện khi có thay đổi từ người khác; nếu đang gõ chữ hoặc đang mở hộp thoại thì chờ rồi làm lại */
 let srT;const softRender=()=>{clearTimeout(srT);srT=setTimeout(function go(){const a=document.activeElement,typing=a&&(a.tagName=='TEXTAREA'||a.tagName=='SELECT'||(a.tagName=='INPUT'&&!/^(checkbox|radio|file|button|submit|range|color)$/.test(a.type)));if(typing||document.querySelector('dialog[open]')){srT=setTimeout(go,1500);return}if(user)render();else if(scr=='pub')renderPub()},200)};
-const fbErr=e=>toast(e&&e.code=='permission-denied'?'Firestore Rules chưa cho phép các bộ sưu tập lc2_*. Hãy cập nhật Rules rồi tải lại trang.':'Lỗi đồng bộ Firebase: '+((e&&(e.code||e.message))||e));
-function packImgs(im){const out=[];let cur=[],n=0;for(const s of im){if(cur.length&&n+s.length>CHMAX){out.push(cur);cur=[];n=0}cur.push(s);n+=s.length}if(cur.length)out.push(cur);return out}
-/* Lưu: chỉ ghi các document thay đổi, xóa document đã bị loại bỏ */
-let flT,flP=Promise.resolve();
-const save=()=>{clearTimeout(flT);flT=setTimeout(()=>flush(),500)},flush=()=>flP=flP.then(doFlush).catch(fbErr);
+const fbErr=e=>toast('Lỗi đồng bộ: '+((e&&(e.message||e.code))||e));
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ----- Gọi máy chủ Apps Script (POST dạng text/plain để không bị chặn CORS) ----- */
+async function api(a,body,o){
+ if(!API_OK()&&!askApi())throw Object.assign(new Error('Chưa có địa chỉ máy chủ. Hãy tải lại trang và dán địa chỉ /exec của Apps Script khi được hỏi.'),{code:'cfg'});
+ const tries=(o&&o.tries)||3,rid=uid()+uid()+Date.now().toString(36);let err;
+ for(let i=0;i<tries;i++){
+  try{
+   const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({k:API_KEY,a,rid},body))});
+   const t=await r.text();let j;
+   try{j=JSON.parse(t)}catch(e){{try{localStorage.removeItem('lc3_api')}catch(_){}throw Object.assign(new Error('Địa chỉ máy chủ chưa đúng hoặc chưa cho phép "Bất kỳ ai". Hãy tải lại trang và dán lại địa chỉ /exec.'),{code:'bad'})}}
+   if(j.ok)return j;
+   err=Object.assign(new Error(j.err||'Lỗi máy chủ'),{code:j.code||'srv'});
+   if(j.code!='busy')throw err;
+  }catch(e){err=e;if(e.code&&e.code!='busy')throw e}
+  if(i<tries-1)await wait(700*(i+1)*(i+1));
+ }
+ throw err}
+
+/* ----- Nhận dữ liệu từ máy chủ ----- */
+const strip=d=>{delete d._r;return d};
+function applyEntity(n,r,initial){
+ const docs=r.docs||{};
+ if(n=='cfg'){const d=docs.main;if(d){strip(d);if(d.khoa)S.khoa=d.khoa}BASE.cfg.main=hsh(stab({khoa:S.khoa,v:2}));LOADED.cfg=true;REV[n]=r.rev;if(!initial&&d)softRender();return}
+ const ids=Object.keys(docs);
+ if(initial){
+  if(!ids.length&&!r.rev){BASE[n]={};BASEJ[n]={};LOADED[n]=true;REV[n]=r.rev;return}   /* máy chủ còn trống: giữ dữ liệu mặc định để tải lên */
+  const l=ids.map(id=>strip(docs[id]));l.forEach(FXN[n]||nop);l.sort(byO);setA(n,l);BASE[n]={};BASEJ[n]={};
+  l.forEach(e=>{const s=stab(encd(n,e));BASE[n][e.id]=hsh(s);BASEJ[n][e.id]=s});
+  LOADED[n]=true;REV[n]=r.rev;return}
+ const a=getA(n);let ch=0,pend=0;
+ ids.forEach(id=>{const e=strip(docs[id]);(FXN[n]||nop)(e);const loc=a.find(x=>x.id==id),rs=stab(encd(n,e));let ne=e;
+  if(loc&&BASEJ[n][id]!==undefined){const pt=diffO(JSON.parse(BASEJ[n][id]),JSON.parse(stab(encd(n,loc))));if(pt!==undefined){ne=JSON.parse(rs);applyP(ne,pt);(FXN[n]||nop)(ne);pend=1}}
+  loc?a[a.indexOf(loc)]=ne:a.push(ne);BASE[n][id]=hsh(rs);BASEJ[n][id]=rs;ch=1});
+ if(r.full){const keep=new Set(ids);a.slice().forEach(x=>{if(!keep.has(x.id)&&BASEJ[n][x.id]!==undefined){a.splice(a.indexOf(x),1);delete BASE[n][x.id];delete BASEJ[n][x.id];ch=1}})}
+ (r.del||[]).forEach(id=>{const k=a.findIndex(x=>x.id==id);if(k>=0&&BASEJ[n][id]!==undefined){a.splice(k,1);ch=1}delete BASE[n][id];delete BASEJ[n][id]});
+ REV[n]=r.rev;if(ch){a.sort(byO);softRender();if(pend)save()}}
+
+function regPost(p,r){FXN.posts(p);PAT[p.id]=p.at;const d=clone(p);delete d.imgs;SRV[p.id]={d,r};BASE.posts[p.id]=hsh(stab(encd('posts',p)))}
+function applyPosts(r,initial){
+ if(initial){
+  const l=(r.docs||[]).map(p=>{const v=p._r;strip(p);p.imgs=[];regPost(p,v);return p});
+  M.posts=l;BASE.posts={};l.forEach(p=>BASE.posts[p.id]=hsh(stab(encd('posts',p))));
+  PG.more=!!r.more;PG.oldest=l.length?Math.min(...l.map(p=>p.at)):null;LOADED.posts=true;REV.posts=r.rev;loadImgs(l);return}
+ let ch=0;const add=[];
+ for(const id in (r.docs||{})){const p=r.docs[id],v=p._r;strip(p);FXN.posts(p);
+  const cur=M.posts.find(x=>x.id==id);
+  if(PF[id]&&PF[id].length){SRV[id]={d:(()=>{const d=clone(p);delete d.imgs;return d})(),r:v};continue}   /* đang có thao tác chưa gửi: giữ nguyên bản trên màn hình */
+  if(cur){const im=cur.imgs;Object.keys(cur).forEach(k=>delete cur[k]);Object.assign(cur,p,{imgs:im});regPost(cur,v);ch=1}
+  else if(!PG.more||PG.oldest==null||p.at>=PG.oldest){p.imgs=[];regPost(p,v);M.posts.push(p);add.push(p);ch=1}}
+ (r.del||[]).forEach(id=>{const k=M.posts.findIndex(x=>x.id==id);if(k>=0){M.posts.splice(k,1);ch=1}delete BASE.posts[id];delete SRV[id]});
+ REV.posts=r.rev;
+ if(ch){M.posts.sort((a,b)=>b.at-a.at);softRender();if(add.length)loadImgs(add)}}
+
+/* Tải ảnh của bài viết ở nền (chữ hiện trước, ảnh hiện sau) */
+async function loadImgs(list){
+ const need=list.filter(p=>(p.ni||p.nc||0)>0&&!(p.imgs&&p.imgs.length));
+ for(let i=0;i<need.length;i+=3){
+  const ids=need.slice(i,i+3).map(p=>p.id);
+  try{const j=await api('imgs',{ids});ids.forEach(id=>{const p=M.posts.find(x=>x.id==id);if(p&&j.imgs[id])p.imgs=j.imgs[id]});softRender()}catch(e){}}}
+
+/* Tải dữ liệu lần đầu, gộp mọi bộ sưu tập vào 1 lần gọi */
+function pull(sc){
+ const want=['cfg','bch','posts'];if(sc=='all')want.push('admins','chis','acts','reviews','fb');
+ const need=want.filter(n=>!LS[n]);
+ if(need.length){
+  const P=(async()=>{const j=await api('sync',{want:need,have:{},limit:PAGE});
+   need.forEach(n=>{const r=j.c[n];if(!r)return;n=='posts'?applyPosts(r,true):applyEntity(n,r,true)});fix()})();
+  need.forEach(n=>LS[n]=P);
+  P.catch(e=>{need.forEach(n=>{if(!LOADED[n])delete LS[n]})})}
+ return Promise.all(want.map(n=>LS[n])).then(()=>{startSync()}).catch(e=>{fbErr(e)})}
+
+/* Cập nhật định kỳ: chỉ hỏi số phiên bản, có thay đổi mới tải phần đó */
+let pollT=null,polling=false,lastAct=Date.now();
+['click','keydown','touchstart'].forEach(ev=>addEventListener(ev,()=>lastAct=Date.now(),{passive:true}));
+async function poll(){
+ if(polling||document.hidden||!API_OK())return;
+ const ks=Object.keys(LS).filter(n=>LOADED[n]);if(!ks.length)return;
+ polling=true;
+ try{const have={};ks.forEach(n=>have[n]=REV[n]);
+  const j=await api('sync',{want:ks,have,limit:PAGE,pf:PG.more?PG.oldest:null},{tries:1});
+  for(const n in j.c){const r=j.c[n];if(r.same)continue;n=='posts'?applyPosts(r,false):applyEntity(n,r,false)}}
+ catch(e){}finally{polling=false}}
+function startSync(){if(pollT)return;const tick=()=>{pollT=setTimeout(async()=>{await poll();tick()},Date.now()-lastAct>3e5?90000:25000)};tick();
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()})}
+
+/* ----- Ghi: chỉ gửi các phần thay đổi; gộp nhiều thao tác thành 1 lần gọi ----- */
+let flT,flP=Promise.resolve(),flFail=0;
+const save=()=>{clearTimeout(flT);flT=setTimeout(()=>flush(),600)},flush=()=>flP=flP.then(doFlush).catch(fbErr);
 async function doFlush(){
  try{localStorage.setItem('lc3_S',JSON.stringify(S))}catch(e){}
- if(!db)return;const G=[];
- if(LOADED.cfg){const d={khoa:S.khoa,v:2},h=hsh(stab(d));if(BASE.cfg.main!==h){BASE.cfg.main=h;G.push([{n:'cfg',id:'main',d,mg:1,z:80}])}}
+ if(!API_OK())return;const ops=[],push=(o,undo)=>ops.push({o,undo});
+ if(LOADED.cfg){const d={khoa:S.khoa,v:2},h=hsh(stab(d)),old=BASE.cfg.main;if(old!==h){BASE.cfg.main=h;push({c:'cfg',id:'main',d},()=>{BASE.cfg.main=old})}}
  for(const n of CN){if(!LOADED[n])continue;const seen={};
-  for(const e of getA(n)){if(!e||!e.id)continue;seen[e.id]=1;if(e._o==null)e._o=nextO();const g=[];
-   if(n=='posts'&&!(e.id in BASE.posts)&&Array.isArray(e.imgs)){const ch=packImgs(e.imgs);e.ni=e.imgs.length;e.nc=ch.length;NC[e.id]=e.nc;ch.forEach((l,k)=>g.push({n:'imgs',id:e.id+'_'+k,d:{pid:e.id,k,l},z:l.join('').length}))}
-   const s=stab(encd(n,e)),h=hsh(s);if(BASE[n][e.id]===h&&!g.length)continue;
-   if(s.length*1.5>1000000){toast('Dữ liệu "'+(e.name||e.id)+'" quá lớn (gần 1 MB) nên chưa lưu được.');continue}
-   const pj=n=='posts'?undefined:BASEJ[n][e.id];BASE[n][e.id]=h;
-   if(pj!==undefined){const pt=diffO(JSON.parse(pj),JSON.parse(s));BASEJ[n][e.id]=s;if(pt===undefined)continue;g.push({n,id:e.id,d:toFS(pt),mg:1,pj,z:s.length})}
-   else{if(n!='posts')BASEJ[n][e.id]=s;g.push({n,id:e.id,d:JSON.parse(s),z:s.length})}
-   G.push(g)}
-  for(const id in BASE[n]){if(seen[id])continue;delete BASE[n][id];if(BASEJ[n])delete BASEJ[n][id];const g=[{n,id,del:1,z:50}];if(n=='posts'){for(let k=0;k<(NC[id]||0);k++)g.push({n:'imgs',id:id+'_'+k,del:1,z:50});g[0].nc=NC[id];delete NC[id]}G.push(g)}}
- let i=0;while(i<G.length){const bt=db.batch(),grp=[];let c=0,z=0;
-  while(i<G.length&&(!grp.length||(c+G[i].length<=400&&z+G[i].reduce((s,o)=>s+o.z,0)<7e6))){const g=G[i++];grp.push(g);for(const o of g){const r=colr(o.n).doc(o.id);o.del?bt.delete(r):o.mg?bt.set(r,o.d,{merge:true}):bt.set(r,o.d);c++;z+=o.z}}
-  try{await bt.commit()}catch(e){fbErr(e);grp.forEach(g=>g.forEach(o=>{if(o.n=='imgs')return;if(o.del){BASE[o.n][o.id]='!';if(o.nc)NC[o.id]=o.nc}else if(o.n=='cfg')delete BASE.cfg.main;else{delete BASE[o.n][o.id];if(o.n!='posts'){if(o.pj!==undefined)BASEJ[o.n][o.id]=o.pj;else delete BASEJ[o.n][o.id]}}}))}}}
-/* Tải ảnh của bài viết (mỗi bài thường chỉ 1 document ảnh) */
-async function loadImgs(list){await Promise.all(list.map(async p=>{p.imgs=[];const nc=p.nc||0;if(!nc)return;try{const r=await Promise.all(Array.from({length:nc},(_,k)=>colr('imgs').doc(p.id+'_'+k).get()));r.forEach(d=>{if(d.exists)p.imgs.push(...d.data().l)})}catch(e){}}))}
-/* Nghe thay đổi theo bộ sưu tập (chỉ tải khi cần) */
-function attach(n){if(LS[n])return LS[n].p;if(n=='posts')return attachPosts();const o=LS[n]={};
- o.p=new Promise((res,rej)=>{let first=true;const q=n=='cfg'?colr('cfg').doc('main'):colr(n);
-  o.u=q.onSnapshot(sn=>{
-   if(n=='cfg'){const d=sn.exists?sn.data():{};if(first||!sn.metadata.hasPendingWrites){if(d.khoa)S.khoa=d.khoa;BASE.cfg.main=hsh(stab({khoa:S.khoa,v:2}));LOADED.cfg=true;if(!first)softRender()}if(first){first=false;res()}return}
-   if(first){const l=sn.docs.map(d=>d.data());l.forEach(FXN[n]||nop);l.sort(byO);setA(n,l);BASE[n]={};BASEJ[n]={};l.forEach(e=>{const s=stab(encd(n,e));BASE[n][e.id]=hsh(s);BASEJ[n][e.id]=s});LOADED[n]=true;first=false;res();return}
-   let ch=0,pend=0;sn.docChanges().forEach(c=>{if(c.doc.metadata.hasPendingWrites)return;const id=c.doc.id,a=getA(n);ch=1;
-    if(c.type=='removed'){setA(n,a.filter(x=>x.id!=id));delete BASE[n][id];delete BASEJ[n][id];return}
-    const e=c.doc.data();(FXN[n]||nop)(e);const k=a.findIndex(x=>x.id==id),rs=stab(encd(n,e));let ne=e;
-    if(k>=0&&BASEJ[n][id]!==undefined){const pt=diffO(JSON.parse(BASEJ[n][id]),JSON.parse(stab(encd(n,a[k]))));if(pt!==undefined){ne=JSON.parse(rs);applyP(ne,pt);(FXN[n]||nop)(ne);pend=1}}
-    k<0?a.push(ne):a[k]=ne;BASE[n][id]=hsh(rs);BASEJ[n][id]=rs});
-   if(ch){getA(n).sort(byO);softRender();if(pend)save()}
-  },e=>{if(first){first=false;rej(e)}else fbErr(e)})});
- return o.p}
-function attachPosts(){const o=LS.posts={};
- o.p=new Promise((res,rej)=>{let init=true;const bad=e=>{if(!LOADED.posts)rej(e);else fbErr(e)};
-  o.u=colr('posts').orderBy('at','desc').limit(PAGE).onSnapshot(async sn=>{try{
-   if(init){init=false;const l=sn.docs.map(d=>d.data());await loadImgs(l);l.forEach(FXN.posts);PG.last=sn.docs[sn.docs.length-1]||null;PG.more=sn.docs.length>=PAGE;M.posts=l;BASE.posts={};l.forEach(p=>{BASE.posts[p.id]=hsh(stab(encd('posts',p)));NC[p.id]=p.nc||0});LOADED.posts=true;res();return}
-   let ch=0;for(const c of sn.docChanges()){if(c.doc.metadata.hasPendingWrites)continue;const id=c.doc.id;
-    if(c.type=='removed'){if(M.posts.some(x=>x.id==id)){const g=await colr('posts').doc(id).get();if(!g.exists){M.posts=M.posts.filter(x=>x.id!=id);delete BASE.posts[id];ch=1}}continue}
-    const p=c.doc.data(),cur=M.posts.find(x=>x.id==id);FXN.posts(p);
-    if(cur){p.imgs=cur.imgs;Object.keys(cur).forEach(k=>delete cur[k]);Object.assign(cur,p)}else{await loadImgs([p]);M.posts.push(p)}
-    BASE.posts[id]=hsh(stab(encd('posts',p)));NC[id]=p.nc||0;ch=1}
-   if(ch){M.posts.sort((a,b)=>b.at-a.at);softRender()}
-  }catch(e){bad(e)}},bad)});
- return o.p}
-async function morePosts(btn){if(PG.busy||!PG.last)return;PG.busy=true;if(btn)btn.disabled=true;
- try{const sn=await colr('posts').orderBy('at','desc').startAfter(PG.last).limit(PAGE).get(),l=sn.docs.map(d=>d.data());if(sn.docs.length)PG.last=sn.docs[sn.docs.length-1];PG.more=sn.docs.length>=PAGE;await loadImgs(l);
-  l.forEach(p=>{FXN.posts(p);if(!M.posts.some(x=>x.id==p.id)){M.posts.push(p);BASE.posts[p.id]=hsh(stab(encd('posts',p)));NC[p.id]=p.nc||0}});M.posts.sort((a,b)=>b.at-a.at)}
+  for(const e of getA(n)){if(!e||!e.id)continue;seen[e.id]=1;if(e._o==null)e._o=nextO();
+   if(n=='posts'){if(e.id in BASE.posts)continue;   /* bài mới: gửi chữ rồi gửi ảnh riêng; mọi thay đổi khác đi qua mutPost */
+    const im=Array.isArray(e.imgs)?e.imgs.filter(Boolean):[];e.ni=im.length;const s=stab(encd('posts',e)),id=e.id;
+    BASE.posts[id]=hsh(s);PAT[id]=e.at;
+    push({c:'posts',id,at:e.at,d:JSON.parse(s)},()=>{delete BASE.posts[id]});
+    if(im.length)push({c:'imgs',id,l:im},nop);continue}
+   const s=stab(e),h=hsh(s);if(BASE[n][e.id]===h)continue;
+   if(s.length>4e6){toast('Dữ liệu "'+(e.name||e.id)+'" quá lớn nên chưa lưu được.');continue}
+   const pj=BASEJ[n][e.id],id=e.id;BASE[n][id]=h;
+   if(pj!==undefined){const pt=diffO(JSON.parse(pj),JSON.parse(s));BASEJ[n][id]=s;if(pt===undefined)continue;push({c:n,id,p:pt},()=>{delete BASE[n][id];BASEJ[n][id]=pj})}
+   else{BASEJ[n][id]=s;push({c:n,id,d:JSON.parse(s)},()=>{delete BASE[n][id];delete BASEJ[n][id]})}}
+  for(const id in BASE[n]){if(seen[id])continue;const bh=BASE[n][id],bj=BASEJ[n]&&BASEJ[n][id];delete BASE[n][id];if(BASEJ[n])delete BASEJ[n][id];
+   push({c:n,id,at:PAT[id],del:1},()=>{BASE[n][id]=bh;if(bj!==undefined)BASEJ[n][id]=bj})}}
+ let i=0;
+ while(i<ops.length){const grp=[];let z=0;
+  while(i<ops.length&&(!grp.length||(grp.length<120&&z<2.5e6))){grp.push(ops[i]);z+=JSON.stringify(ops[i].o).length;i++}
+  try{const j=await api('write',{ops:grp.map(x=>x.o)});flFail=0;
+   for(const c in (j.rev||{}))if(REV[c]===j.prev[c])REV[c]=j.rev[c];
+   grp.forEach((x,k)=>{const r=j.res[k]||{};if(x.o.c=='posts'&&!x.o.del&&r.r!=null){const p=M.posts.find(q=>q.id==x.o.id),d=clone(x.o.d);delete d._r;SRV[x.o.id]={d,r:r.r}}})}
+  catch(e){fbErr(e);grp.forEach(x=>x.undo());for(;i<ops.length;i++)ops[i].undo();if(++flFail<=5)setTimeout(save,6000*flFail);return}}}
+
+/* ----- Bài viết ----- */
+async function morePosts(btn){if(PG.busy||!PG.more)return;PG.busy=true;if(btn)btn.disabled=true;
+ try{const j=await api('postsPage',{before:PG.oldest,limit:PAGE}),l=j.docs;
+  l.forEach(p=>{const v=p._r;strip(p);p.imgs=[];if(!M.posts.some(x=>x.id==p.id)){regPost(p,v);M.posts.push(p)}});
+  PG.more=!!j.more;if(l.length)PG.oldest=Math.min(PG.oldest==null?1e18:PG.oldest,...l.map(p=>p.at));
+  M.posts.sort((a,b)=>b.at-a.at);loadImgs(l)}
  catch(e){fbErr(e)}finally{PG.busy=false;rerender()}}
-/* Sao lưu v2.3.3: LCHT và LCHP tải toàn bộ dữ liệu từ Firestore về file JSON */
-async function backup(btn){
- if(!user||!isM()){toast('Chỉ Liên Chi hội trưởng và Liên Chi hội phó được sao lưu.');return}
- if(!db){toast('Chưa kết nối được Firebase.');return}
- const old=btn.textContent;btn.disabled=true;btn.textContent='Đang sao lưu...';
- try{const out={app:'quan-ly-lien-chi-hoi',version:'v3.0.2',project:firebaseConfig.projectId,at:new Date().toISOString(),by:adm().name+' ('+ROLE[adm().role]+')',data:{}};
-  for(const n of ['cfg',...CN,'imgs','ck']){const sn=await colr(n).get();out.data[n]=sn.docs.map(d=>({id:d.id,data:d.data()}))}
-  const cnt=Object.values(out.data).reduce((s,a)=>s+a.length,0);
-  const u=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'})),a=document.createElement('a');
-  a.href=u;a.download='sao-luu-lien-chi-hoi-'+ymd()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
-  toast('Đã sao lưu '+cnt+' mục dữ liệu. File chứa mật khẩu đã mã hóa, hãy cất giữ cẩn thận.')}
- catch(e){fbErr(e)}finally{btn.disabled=false;btn.textContent=old}}
-/* Khởi tạo: tự chuyển dữ liệu từ 2 document cũ (chihoi/lc_main, chihoi/lc_media) sang cấu trúc mới, không xóa dữ liệu cũ */
-let bootP=null;
-const boot=()=>bootP||(bootP=(async()=>{if(!db)throw new Error('Không khởi tạo được Firebase');
- const c=await colr('cfg').doc('main').get();if(c.exists)return;
- const t=await colr('admins').limit(1).get();if(!t.empty){await colr('cfg').doc('main').set({v:2},{merge:true});return}
- await migrate()})().catch(e=>{bootP=null;throw e}));
-async function migrate(){
- const [x,y]=await Promise.all([db.collection('chihoi').doc('lc_main').get(),db.collection('chihoi').doc('lc_media').get()]);
- if(x.exists)Object.assign(S,x.data());if(y.exists)Object.assign(M,y.data());fix();
- for(const a of S.admins)if(a.pw0){a.pwh=await sha(a.pw0);delete a.pw0}
- const t0=Date.now()*1000;CN.forEach(n=>getA(n).forEach((e,i)=>{if(e&&e._o==null)e._o=t0+i}));
- CN.forEach(n=>{LOADED[n]=true;BASE[n]={}});LOADED.cfg=false;
- await flush();
- if(!CN.every(n=>getA(n).every(e=>!e||!e.id||BASE[n][e.id])))throw new Error('Chuyển dữ liệu chưa hoàn tất, hãy tải lại trang để thử lại.');
- await colr('cfg').doc('main').set({khoa:S.khoa,v:2,at:Date.now()});
- CN.forEach(n=>{LOADED[n]=false;BASE[n]={}});toast('Đã chuyển dữ liệu sang cấu trúc lưu trữ mới.')}
-async function pull(sc){try{await boot();const N=['cfg','bch','posts'];if(sc=='all')N.push('admins','chis','acts','reviews','fb');await Promise.all(N.map(attach));fix()}
- catch(e){fbErr(e);for(const k in LS)if(!LOADED[k]){try{LS[k].u&&LS[k].u()}catch(_){}delete LS[k]}}}
-const startSync=()=>{};
+/* Thao tác lên bài viết (cảm xúc, bình luận, lượt xem): áp dụng ngay trên màn hình, gửi ở nền;
+   nếu có người khác vừa sửa bài thì tải bản mới và áp dụng lại thao tác. */
+function postRefresh(id){const sv=SRV[id],cur=M.posts.find(x=>x.id==id);if(!sv||!cur)return;const im=cur.imgs,d=clone(sv.d);FXN.posts(d);Object.keys(cur).forEach(k=>delete cur[k]);Object.assign(cur,d,{imgs:im});BASE.posts[id]=hsh(stab(encd('posts',cur)));softRender()}
+function postGone(id){M.posts=M.posts.filter(x=>x.id!=id);delete BASE.posts[id];delete SRV[id];toast('Bài viết không còn tồn tại.');softRender()}
+async function postSync(id){const q=PF[id];if(!q||q.run)return;q.run=true;await flP;let tries=0;
+ try{while(q.length&&tries<6){
+   let sv=SRV[id];
+   if(!sv){const j=await api('post',{id});if(j.gone){postGone(id);q.length=0;break}const d=j.doc,r=j.r;delete d._r;sv=SRV[id]={d,r}}
+   const n=q.length,d=clone(sv.d);FXN.posts(d);q.slice(0,n).forEach(f=>{try{f(d)}catch(e){}});
+   if(JSON.stringify(d).length>9e5){toast('Bài viết đã đầy dữ liệu, chưa thể thêm.');q.splice(0,n);postRefresh(id);continue}
+   const j=await api('write',{ops:[{c:'posts',id,at:PAT[id],d,base:sv.r}]}),r=j.res[0]||{};
+   if(r.gone){postGone(id);q.length=0;break}
+   if(r.conflict){tries++;const cd=r.doc;delete cd._r;SRV[id]={d:cd,r:r.r};continue}
+   delete d._r;SRV[id]={d,r:r.r};q.splice(0,n);tries=0;if(!q.length)postRefresh(id)}
+  if(q.length){toast('Chưa lưu được thao tác trên bài viết (có nhiều người cùng thao tác). Hãy thử lại.');q.length=0;postRefresh(id)}}
+ catch(e){fbErr(e);q.length=0;postRefresh(id)}finally{q.run=false}}
+async function mutPost(id,fn){const cur=M.posts.find(x=>x.id==id);if(!cur){toast('Bài viết không còn tồn tại.');return false}
+ FXN.posts(cur);fn(cur);BASE.posts[id]=hsh(stab(encd('posts',cur)));
+ (PF[id]=PF[id]||[]).push(fn);clearTimeout(PF[id].t);PF[id].t=setTimeout(()=>postSync(id),400);return true}
+function viewPost(id){if(!user)return;const p=M.posts.find(x=>x.id==id);if(!p)return;p.v=p.v||[];const u=user.id;if(p.v.includes(u))return;
+ mutPost(id,q=>{q.v=q.v||[];if(!q.v.includes(u))q.v.push(u)});const e=$('#vw_'+id);if(e)e.textContent='👁 '+p.v.length+' lượt xem'}
+
+/* ----- Điểm danh (lưu trong Google Sheets) ----- */
+async function ckLoad(f,v){try{let b;if(f=='aid')b={aid:v};else{const ids=S.acts.filter(a=>!a.cid&&a.ck&&(a.ck.in||a.ck.out)).map(a=>a.id);if(!ids.length)return true;b={mid:v,aids:ids}}
+ const j=await api('ckGet',b);j.docs.forEach(d=>CKS[d.id]=d);return true}catch(e){fbErr(e);return false}}
+async function ckPurge(id){try{await api('ckDel',{aid:id});Object.keys(CKS).forEach(k=>{if(k.startsWith(id+'_'))delete CKS[k]})}catch(e){}}
+async function ckStrip(id){let n=0;try{const j=await api('ckStrip',{aid:id});n=j.n||0;Object.keys(CKS).forEach(k=>{if(k.startsWith(id+'_'))delete CKS[k].photo})}catch(e){fbErr(e)}return n}
+
+/* ----- Sao lưu và nhập dữ liệu ----- */
+/* Sao lưu: máy chủ tự chép toàn bộ dữ liệu sang thư mục Backups trong Drive (và tự chạy mỗi ngày) */
+async function backup(btn){if(!isM())return;btn.disabled=true;const t=btn.textContent;btn.textContent='Đang sao lưu...';
+ try{const j=await api('snapshot',{});toast('Đã sao lưu '+j.files+' tệp vào thư mục Backups trên Drive ('+j.name+').')}
+ catch(e){fbErr(e)}finally{btn.disabled=false;btn.textContent=t}}
+/* Nhập dữ liệu từ file sao lưu JSON của bản cũ (Firebase v3.x) */
+function importBk(){if(!isT())return;const f=document.createElement('input');f.type='file';f.accept='.json,application/json';f.onchange=()=>f.files[0]&&importBackup(f.files[0]);f.click()}
+async function importBackup(file){
+ try{const j=JSON.parse(await file.text()),D=j.data;if(!D||!D.admins)throw new Error('File không phải bản sao lưu của ứng dụng.');
+  if(!confirm('Nhập dữ liệu từ file "'+file.name+'"? Dữ liệu hiện có trên Drive sẽ được thay bằng dữ liệu trong file (bài viết cũ vẫn giữ).'))return;
+  toast('Đang nhập dữ liệu, vui lòng chờ và không đóng trang...');
+  await pull('all');await flP;
+  const ops=[],dd=n=>(D[n]||[]).map(x=>x.data||x);
+  const mc=(D.cfg||[]).map(x=>x.data||x).find(x=>x&&x.khoa);ops.push({c:'cfg',id:'main',d:{khoa:mc?mc.khoa:S.khoa,v:2}});
+  for(const n of ['admins','chis','acts','reviews','fb','bch']){const l=dd(n),ids=new Set(l.map(e=>e.id));
+   getA(n).forEach(e=>{if(e&&e.id&&!ids.has(e.id))ops.push({c:n,id:e.id,del:1})});l.forEach(e=>{if(e&&e.id)ops.push({c:n,id:e.id,d:e})})}
+  const ims={};(D.imgs||[]).map(x=>x.data||x).forEach(x=>{(ims[x.pid]=ims[x.pid]||[])[x.k]=x.l});
+  dd('posts').forEach(p=>{if(!p||!p.id)return;const im=[].concat(...(ims[p.id]||[]).filter(Boolean));p.ni=im.length;delete p.imgs;ops.push({c:'posts',id:p.id,at:p.at,d:p});if(im.length)ops.push({c:'imgs',id:p.id,l:im})});
+  let i=0;while(i<ops.length){const grp=[];let z=0;while(i<ops.length&&(!grp.length||(grp.length<100&&z<2.5e6))){grp.push(ops[i]);z+=JSON.stringify(ops[i]).length;i++}
+   await api('write',{ops:grp});toast('Đã nhập '+Math.min(i,ops.length)+'/'+ops.length+' mục...')}
+  const ck=dd('ck');for(let k=0;k<ck.length;k+=60)await api('ckPut',{docs:ck.slice(k,k+60)});
+  toast('Nhập xong. Trang sẽ tải lại.');setTimeout(()=>location.reload(),1500)}
+ catch(e){fbErr(e)}}
+function reshrink(u,w,q){return new Promise(r=>{const i=new Image;i.onload=()=>{const s=Math.min(1,w/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);c.getContext('2d').drawImage(i,0,0,c.width,c.height);r(c.toDataURL('image/jpeg',q))};i.onerror=()=>r('');i.src=u})}
+/*</DATA>*/
+
 async function ensurePw(){let ch=0;for(const a of S.admins)if(a.pw0){a.pwh=await sha(a.pw0);delete a.pw0;ch=1}if(ch)save()}
 
 /* ----- Trạng thái và hàm dùng chung ----- */
@@ -309,7 +410,7 @@ function renderLogin(){const ad=role=='ad',hv=role=='hv';
  :`<div class="f"><label for="ln">${ad?'Họ và tên hoặc MSSV':'Mã số sinh viên'}</label><input id="ln"></div><div class="f"><label for="lp">Mật khẩu</label><input id="lp" type="password" onkeydown="if(event.key==='Enter')login()"></div>`}
  <button class="p" style="width:100%" id="lb" onclick="login()">Đăng nhập</button>
  ${ad?'<div style="text-align:center;margin-top:10px"><button class="fgl" onclick="openForgot()">Quên mật khẩu?</button></div><div class="hint">Liên Chi hội trưởng đăng nhập lần đầu: tên “Liên Chi hội trưởng”, mật khẩu mặc định “lienchi123”. Hãy đổi mật khẩu và thiết lập mã khôi phục tại mục Quyền riêng tư sau khi đăng nhập.</div>':''}
- <button style="width:100%;margin-top:12px" onclick="renderPub()">← Về trang thông tin hoạt động</button>${themeUI()}<div class="ver" style="color:var(--mute)">Phiên bản v3.0.2</div></div>`}
+ <button style="width:100%;margin-top:12px" onclick="renderPub()">← Về trang thông tin hoạt động</button>${themeUI()}<div class="ver" style="color:var(--mute)">Phiên bản v4.0.1</div></div>`}
 async function login(){const b=$('#lb');b.disabled=true;const v=s=>($(s)||{}).value||'';
  try{await pull('all');await ensurePw();
   if(role=='hv'){const n=nk(v('#ln')),c=v('#lc').trim(),m=allMem().find(x=>nk(x.name)==n&&x.mssv==c);if(!m){toast('Tên và MSSV chưa khớp với danh sách chi hội.');return}user={t:'hv',id:m.id}}
@@ -322,6 +423,8 @@ function logout(){user=null;sessDel();$('#app').hidden=true;renderPub()}
 function changePw(){(async()=>{const o=user.t=='ad'?adm():C().head,b=$('#pw1').value;if(await sha($('#pw0').value)!==o.pwh){toast('Mật khẩu hiện tại chưa đúng.');return}if(b.length<6){toast('Mật khẩu mới cần từ 6 ký tự.');return}if(b!==$('#pw2').value){toast('Hai mật khẩu mới chưa khớp.');return}o.pwh=await sha(b);save();dPw.close();toast('Đã đổi mật khẩu.')})()}
 
 /* ----- Khung ứng dụng: menu có mũi tên ----- */
+let navOpen=true;try{navOpen=localStorage.getItem('lc3_nav')!=='0'}catch(e){}
+const tgNav=()=>{navOpen=!navOpen;try{localStorage.setItem('lc3_nav',navOpen?'1':'0')}catch(e){}render()};
 let lastV='';const openG=new Set(['info']),openP=new Set(),BCH_NAME='Ban chấp hành Liên chi hội',EMO=['😀','😍','🥰','👏','🎉','🔥','❤️','👍','🌟','🙌','🤝','📣','🏆','📅','📍','🌸'];
 const fbs=()=>user.t=='ch'?S.fb.filter(f=>f.to=='ch'&&f.cid==user.id):S.fb.filter(f=>f.to=='bch'),fbN=()=>{const n=fbs().filter(f=>!f.read).length;return n?` (${n})`:''};
 const tgG=k=>{openG.has(k)?openG.delete(k):openG.add(k);render()};
@@ -335,9 +438,10 @@ function render(){if(!user)return;if(!cur()){logout();return}
  if(!keys.includes(view))view='posts';if(view!='posts')pimgs=[];saveSess();
  const V={bch:vBch,posts:vPosts,chis:vChis,chinew:vChiNew,acts:t=='ad'?vActsAd:t=='ch'?vActsCh:vHv,actsown:vActsCh,actnew:vActNew,ach:vAch,rank:vAch,adm:vAdm,admnew:vAdmNew,mem:vMem,memimp:vMemImp,inbox:vInbox,fb:vFb,rev:vRev,noti:vNoti,priv:vPriv};
  const sc=($('.navs')||{}).scrollTop||0,sy=window.scrollY,same=lastV==view;lastV=view;
- $('#app').innerHTML=`<aside>${logoImg()}<h2>${t=='ad'?esc(S.khoa):'Chi hội '+esc(chi(t=='ch'?user.id:mem(user.id).cid).name)}</h2><div class="who">${ROLE[rl()]}: ${esc(dispName())}</div>
+ $('#app').classList.toggle('navoff',!navOpen);
+ $('#app').innerHTML=`<aside><button class="navx" onclick="tgNav()" title="Đóng menu" aria-label="Đóng menu">✕ Đóng menu</button>${logoImg()}<h2>${t=='ad'?esc(S.khoa):'Chi hội '+esc(chi(t=='ch'?user.id:mem(user.id).cid).name)}</h2><div class="who">${ROLE[rl()]}: ${esc(dispName())}</div>
  <div class="navs">${NAV.map(g=>g.s?`<button class="nav ${g.s.some(s=>s[0]==view)?'on':''}" onclick="tgG('${g.k}')"><span>${g.l}</span><span>${openG.has(g.k)?'▾':'▸'}</span></button>${openG.has(g.k)?g.s.map(s=>`<button class="nav sub ${view==s[0]?'on':''}" onclick="view='${s[0]}';render()">${s[1]}</button>`).join(''):''}`:`<button class="nav ${view==g.k?'on':''}" onclick="view='${g.k}';render()">${g.l}</button>`).join('')}</div>
- <div class="bot">${themeUI()}${isT()?`<button class="o" onclick="ask('Đổi tên Liên Chi hội','Tên mới (VD: Khoa Sư phạm Khoa học Xã hội)',S.khoa,v=>{if(!v)return false;S.khoa=v;save();render()})">Đổi tên Liên Chi hội</button>`:''}${isM()?`<button class="o" onclick="backup(this)">Sao lưu dữ liệu</button>`:''}<button class="o" onclick="logout()">Đăng xuất</button><div class="ver">Phiên bản v3.0.2</div></div></aside><main>${V[view]()}</main>`;
+ <div class="bot">${themeUI()}${isT()?`<button class="o" onclick="ask('Đổi tên Liên Chi hội','Tên mới (VD: Khoa Sư phạm Khoa học Xã hội)',S.khoa,v=>{if(!v)return false;S.khoa=v;save();render()})">Đổi tên Liên Chi hội</button>`:''}${isM()?`<button class="o" onclick="backup(this)">Sao lưu dữ liệu</button>`:''}${isT()?`<button class="o" onclick="importBk()">Nhập dữ liệu từ bản sao lưu cũ</button>`:''}<button class="o" onclick="logout()">Đăng xuất</button><div class="ver">Phiên bản v4.0.1</div></div></aside><main><button class="menubtn" onclick="tgNav()" aria-label="Mở menu">☰ Menu</button>${V[view]()}</main>`;
  const nv=$('.navs');if(nv)nv.scrollTop=sc;if(same)window.scrollTo(0,sy);
 clampFix()}
 function clampFix(){document.querySelectorAll('.cap.cl').forEach(e=>{if(e.nextElementSibling&&e.scrollHeight>e.clientHeight+1)e.nextElementSibling.hidden=false})}
@@ -364,7 +468,6 @@ function addPost(){const t=$('#pt').value.trim();if(!t&&!pimgs.length){toast('H�
  M.posts.unshift({id:uid(),aid:user.id,by:BCH_NAME,at:Date.now(),text:t,imgs:pimgs.filter(Boolean),v:[]});
  if(pimgs.reduce((n,s)=>n+s.length,0)>5e6){M.posts.shift();toast('Tổng dung lượng ảnh quá lớn, hãy chọn ít ảnh hơn.');return}
  pimgs=[];save('M');render();toast('Đã đăng bài.')}
-function viewPost(id){if(!user)return;const p=M.posts.find(x=>x.id==id);if(!p)return;p.v=p.v||[];if(p.v.includes(user.id))return;p.v.push(user.id);BASE.posts[id]=hsh(stab(encd('posts',p)));colr('posts').doc(id).update({v:firebase.firestore.FieldValue.arrayUnion(user.id)}).catch(fbErr);const e=$('#vw_'+id);if(e)e.textContent='👁 '+p.v.length+' lượt xem'}
 function more(id,b){openP.add(id);$('#cp_'+id).classList.remove('cl');b.hidden=true}
 let lb={im:[],i:0};
 function lbOpen(id,i){viewPost(id);lb={im:M.posts.find(p=>p.id==id).imgs,i};lbShow();dLb.showModal()}
@@ -375,7 +478,7 @@ const lbShow=()=>{$('#lbImg').src=lb.im[lb.i];$('#lbN').textContent=(lb.t?lb.t[l
 function renderPub(){scr='pub';$('#login').hidden=true;$('#app').hidden=true;const pb=$('#pub');pb.hidden=false;
  pb.innerHTML=`<header class="ph">${logoImg()}<div class="pt"><strong>${esc(S.khoa)}</strong><span>Trang thông tin Liên Chi hội</span></div><div class="pa">${themeUI()}<button class="p" onclick="goLogin()">Đăng nhập</button></div></header>
  <div class="ptab"><button class="${pubView=='posts'?'on':''}" onclick="pubView='posts';renderPub()">Thông tin hoạt động</button><button class="${pubView=='bch'?'on':''}" onclick="pubView='bch';renderPub()">Ban chấp hành</button></div>
- <main class="pm">${pubView=='bch'?vBch():vPosts()}</main><div class="pver">Phiên bản v3.0.2</div>`;clampFix()}
+ <main class="pm">${pubView=='bch'?vBch():vPosts()}</main><div class="pver">Phiên bản v4.0.1</div>`;clampFix()}
 function goLogin(){scr='login';$('#pub').hidden=true;$('#login').hidden=false;renderLogin()}
 const needLogin=()=>{toast('Vui lòng đăng nhập để tương tác với bài viết.');goLogin()};
 
@@ -388,13 +491,6 @@ const canDelCm=(c,p)=>!!user&&(c.k==uk()||isM()||(canPost()&&p.aid==user.id));
 const cmBox=p=>`${[...(p.cm||[])].sort((a,b)=>a.at-b.at).map(c=>`<div class="cm"><div class="av">${esc((c.n||'?').trim().split(' ').pop()[0])}</div><div class="bd"><strong>${esc(c.n)}</strong> <span class="mt">${esc(c.r||'')} · ${ft(c.at)}</span><div class="cap">${esc(c.t)}</div>${canDelCm(c,p)?`<button class="lnk d" style="font-weight:500;font-size:12px" onclick="delCm('${p.id}','${c.id}')">Xóa</button>`:''}</div></div>`).join('')||'<div class="hint">Chưa có bình luận nào.</div>'}
  ${user?`<div class="cmf"><textarea id="cm_${p.id}" rows="2" maxlength="500" placeholder="Viết bình luận..." aria-label="Viết bình luận" oninput="cmDraft['${p.id}']=this.value">${esc(cmDraft[p.id]||'')}</textarea><button class="p" onclick="addCm('${p.id}')">Gửi</button></div>`:`<div class="cmf"><button class="p" onclick="needLogin()">Đăng nhập để bình luận</button></div>`}`;
 const tgCm=id=>{openCm.has(id)?openCm.delete(id):openCm.add(id);rerender()};
-async function mutPost(id,fn){const ref=colr('posts').doc(id);
- try{let res=null;
-  await db.runTransaction(async t=>{const d=await t.get(ref);if(!d.exists){res=false;return}const p=d.data();FXN.posts(p);fn(p);const s=JSON.stringify(p);if(s.length*1.5>1000000)throw new Error('full');t.set(ref,JSON.parse(s));res=p});
-  if(res===false){M.posts=M.posts.filter(x=>x.id!=id);delete BASE.posts[id];toast('Bài viết không còn tồn tại.');rerender();return false}
-  const cur=M.posts.find(x=>x.id==id);if(cur){const im=cur.imgs;Object.keys(cur).forEach(k=>delete cur[k]);Object.assign(cur,res,{imgs:im});BASE.posts[id]=hsh(stab(encd('posts',cur)))}
-  return true}
- catch(e){toast(e.message=='full'?'Bài viết đã đầy dữ liệu (giới hạn 1 MB), chưa thể thêm.':'Lỗi đồng bộ Firebase: '+(e.code||e.message));return false}}
 async function react(id,e){if(!user){needLogin();return}const k=uk();if(await mutPost(id,p=>{p.rx=p.rx||{};p.rx[k]==e?delete p.rx[k]:p.rx[k]=e}))rerender()}
 async function addCm(id){if(!user){needLogin();return}const el=$('#cm_'+id),t=((el&&el.value)||cmDraft[id]||'').trim();if(!t){toast('Hãy nhập nội dung bình luận.');return}
  const k=uk(),n=dispName(),r=ROLE[rl()];if(await mutPost(id,p=>{(p.cm=p.cm||[]).push({id:uid(),k,n,r,at:Date.now(),t:t.slice(0,500)})})){delete cmDraft[id];openCm.add(id);rerender()}}
@@ -578,8 +674,6 @@ const PHN={in:'đầu buổi',out:'cuối buổi'},CKS={},ckS={a:'',ph:'',live:f
 const tkn=()=>{try{return[...crypto.getRandomValues(new Uint8Array(6))].map(x=>x.toString(36).padStart(2,'0')).join('')}catch(e){return uid()+uid()}};
 const hm=t=>{const d=new Date(t);return p2(d.getHours())+':'+p2(d.getMinutes())};
 const ckUsed=a=>['in','out'].filter(p=>a.ck&&a.ck[p]&&a.ck[p].tk);
-async function ckLoad(f,v){if(!db)return false;try{const sn=await colr('ck').where(f,'==',v).get();sn.docs.forEach(d=>CKS[d.id]=d.data());return true}catch(e){fbErr(e);return false}}
-async function ckPurge(id){if(!db)return;try{const sn=await colr('ck').where('aid','==',id).get();for(let i=0;i<sn.docs.length;i+=400){const b=db.batch();sn.docs.slice(i,i+400).forEach(d=>b.delete(d.ref));await b.commit()}Object.keys(CKS).forEach(k=>{if(k.startsWith(id+'_'))delete CKS[k]})}catch(e){}}
 function ckInit(){if(user&&user.t=='hv')ckLoad('mid',user.id).then(()=>{if(user)rerender()})}
 function ckTokens(a,p){const s=a.ck[p];s.tk=s.tk||{};let n=0;S.chis.forEach(c=>c.members.forEach(m=>{if(a.reg[m.id]=='ok'&&!s.tk[m.id]){s.tk[m.id]=tkn();n++}}));return n}
 function ckAuto(a,m){['in','out'].forEach(p=>{const s=a.ck&&a.ck[p];if(s&&s.tk&&!s.tk[m])s.tk[m]=tkn()})}
@@ -596,9 +690,6 @@ function ckTable(a){const ph=ckUsed(a);if(!ph.length)return'<p class="hint" styl
  return `<div class="hint" style="margin:10px 0 4px">Đã điểm danh — ${sum}</div><div class="tw"><table class="t"><tr><th>Chi hội</th><th>MSSV</th><th>Họ và tên</th>${ph.map(p=>`<th>${PHN[p]}</th>`).join('')}</tr>${rows.map(r=>`<tr><td>${esc(r.c.name)}</td><td>${esc(r.m.mssv)}</td><td>${esc(r.m.name)}</td>${ph.map(p=>`<td>${cell(p,r.m)}</td>`).join('')}</tr>`).join('')||'<tr><td colspan="9">Chưa có hội viên được duyệt.</td></tr>'}</table></div>`}
 function ckLb(aid,mid){const t=[],im=[];['in','out'].forEach(p=>{const d=CKS[aid+'_'+p+'_'+mid];if(d&&d.photo){im.push(d.photo);t.push(mem(mid).name+' ('+PHN[p]+')')}});if(!im.length)return;lb={im,i:0,t};lbShow();dLb.showModal()}
 /* v3.0.2: sau khi đồng bộ, xóa ảnh khuôn mặt, chỉ giữ dữ liệu chữ (hội viên, buổi, giờ điểm danh) */
-async function ckStrip(id){if(!db)return 0;let n=0;try{const sn=await colr('ck').where('aid','==',id).get(),L=sn.docs.filter(d=>d.data().photo);
- for(let i=0;i<L.length;i+=400){const b=db.batch();L.slice(i,i+400).forEach(d=>b.update(d.ref,{photo:firebase.firestore.FieldValue.delete()}));await b.commit()}
- L.forEach(d=>{if(CKS[d.id])delete CKS[d.id].photo});n=L.length}catch(e){fbErr(e)}return n}
 async function ckSync(id){const a=act(id);if(!a||!canEd(a))return;const ph=ckUsed(a);if(!ph.length){toast('Chưa có dữ liệu điểm danh để đồng bộ.');return}
  await ckLoad('aid',id);if(!Object.keys(CKS).some(k=>k.startsWith(id+'_'))){toast('Chưa có hội viên nào điểm danh.');return}
  if(!confirm('Đồng bộ điểm danh: hội viên được duyệt và có điểm danh '+ph.map(p=>PHN[p]).join(' và ')+' được tính là tham gia, còn lại là vắng mặt. Kết quả này sẽ ghi đè kết quả mà Chi hội trưởng đã ghi nhận cho phong trào. Sau khi đồng bộ, toàn bộ ảnh khuôn mặt của phong trào này sẽ bị xóa vĩnh viễn, chỉ giữ dữ liệu chữ (ai điểm danh, lúc mấy giờ). Hãy xem ảnh đối chiếu xong rồi mới đồng bộ. Tiếp tục?'))return;
@@ -644,7 +735,7 @@ function ckPhoto(u){if(!u){toast('Không đọc được ảnh.');return}ckS.pho
 async function ckFile(el){const f=el.files[0];if(f)ckPhoto(await shrink(f,360,.6))}
 async function ckRetake(){ckS.photo='';$('#ckP').style.display='none';$('#ckCm').style.display='';ckBtns();await ckCam('user')}
 async function ckSend(){const a=act(ckS.a),s=a&&a.ck&&a.ck[ckS.ph];if(!s||!s.on){toast('Điểm danh đã được đóng.');return}const b=$('#ckSend');b.disabled=true;
- try{const id=ckS.a+'_'+ckS.ph+'_'+user.id,d={id,aid:ckS.a,mid:user.id,ph:ckS.ph,at:Date.now(),photo:ckS.photo};await colr('ck').doc(id).set(d);CKS[id]=d;dCk.close();toast('Đã điểm danh '+PHN[ckS.ph]+'.');rerender()}
+ try{const id=ckS.a+'_'+ckS.ph+'_'+user.id,d={id,aid:ckS.a,mid:user.id,ph:ckS.ph,at:Date.now(),photo:ckS.photo};if(d.photo&&d.photo.length>48000)d.photo=await reshrink(d.photo,280,.5);await api('ckPut',{d});CKS[id]=d;dCk.close();toast('Đã điểm danh '+PHN[ckS.ph]+'.');rerender()}
  catch(e){fbErr(e);b.disabled=false}}
 
 /* ----- Xuất PDF ----- */
