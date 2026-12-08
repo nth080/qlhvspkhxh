@@ -27,8 +27,8 @@ label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px;font-weig
 .f{margin-bottom:14px}.hint{font-size:12px;color:var(--mute);margin-top:10px}
 .sws{display:flex;gap:8px;align-items:center;margin-top:14px}.sw{width:22px;height:22px;border-radius:50%;padding:0;border:0}.sw.on{transform:scale(1.25);box-shadow:0 0 0 2px #fff,0 0 0 3px #0008}.sw.mode{background:var(--card);color:var(--ink);border:1px solid var(--line);width:26px;height:26px;line-height:1}
 .app{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
-.navx{background:none;color:#dbe8ff;border:1px solid rgba(255,255,255,.3);padding:6px 10px;border-radius:8px;margin:0 6px 8px;text-align:left;font-size:13px}
-.menubtn{display:none;position:sticky;top:8px;z-index:20;background:var(--blue);color:#fff;border:0;border-radius:8px;padding:8px 14px;margin:0 0 10px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.navx{background:none;color:#dbe8ff;border:1px solid rgba(255,255,255,.3);width:28px;height:28px;padding:0;border-radius:8px;margin:0 2px 6px auto;display:grid;place-items:center;font-size:13px;line-height:1;align-self:flex-end}.navx:hover{background:rgba(255,255,255,.12)}
+.menubtn{display:none;position:sticky;top:8px;z-index:20;background:var(--blue);color:#fff;border:0;border-radius:8px;width:36px;height:36px;padding:0;font-size:18px;line-height:1;margin:0 0 10px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 .app.navoff{grid-template-columns:1fr}.app.navoff aside{display:none}.app.navoff .menubtn{display:inline-block}
 aside{background:var(--side);color:#fff;padding:20px 14px;display:flex;flex-direction:column;gap:4px}
 aside h2{font-size:16px;margin:0 6px 2px}aside .who{font-size:13px;opacity:.85;margin:0 6px 16px}
@@ -99,6 +99,15 @@ main.pm{max-width:880px;margin:0 auto}
 .cam{position:relative;background:#000;border-radius:12px;overflow:hidden;aspect-ratio:4/3}
 .cam video{width:100%;height:100%;object-fit:cover;display:block}.cam.mir video{transform:scaleX(-1)}
 .sheet .ckg{grid-template-columns:repeat(4,1fr);gap:8px}.sheet .qc{border:1px solid #000;border-radius:0}
+/* v4.0.6: menu và phần làm việc có thanh trượt riêng */
+@media (min-width:761px){.app{height:100vh;min-height:0;overflow:hidden}.app aside{height:100vh;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}.app main{height:100vh;overflow-y:auto;overscroll-behavior:contain}}
+/* v4.0.6: ảnh bìa + logo kiểu Facebook */
+.cvr{padding:0;overflow:hidden}.cvr .cv{position:relative;aspect-ratio:3/1;background:linear-gradient(135deg,var(--blue),color-mix(in srgb,var(--blue) 55%,#000));background-size:cover;background-position:center}
+.cvr .cvb{position:absolute;right:10px;bottom:10px;display:flex;gap:6px;z-index:3}.cvr .cvb button{background:rgba(255,255,255,.94);color:#1c1e21;border:0;border-radius:8px;padding:6px 10px;font-size:13px;font-weight:600;box-shadow:0 1px 4px #0004}
+.cvr .pf{display:flex;align-items:flex-end;gap:14px;padding:0 18px 14px;margin-top:-40px;position:relative;pointer-events:none}
+.cvr .pfl{width:88px;height:88px;border-radius:50%;object-fit:contain;background:#fff;border:4px solid var(--card,#fff);box-shadow:0 1px 4px #0003;flex:none}
+.cvr .pn{display:flex;flex-direction:column;line-height:1.3;min-width:0;padding-bottom:2px}.cvr .pn span{font-size:13px;opacity:.7}
+@media (max-width:520px){.cvr .pfl{width:68px;height:68px}.cvr .pf{margin-top:-30px}}
 </style>
 </head>
 <body>
@@ -158,7 +167,7 @@ const ft=t=>new Date(t).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',
 const nowStr=()=>{const d=new Date();return `${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}|${p2(d.getDate())}/${p2(d.getMonth()+1)}/${d.getFullYear()}`};
 
 /*<DATA>*/
-/* ----- Dữ liệu v4.0.1: lưu trên Google Drive qua Google Apps Script -----
+/* ----- Dữ liệu v4.0.6: lưu trên Google Drive qua Google Apps Script -----
    Cấu hình: dán địa chỉ ứng dụng web (kết thúc bằng /exec) và API_KEY lấy từ hàm setup() của Apps Script. */
 let API_URL='https://script.google.com/macros/s/AKfycbzYuhGHDnxdwtlHPgHAPNkIkABuhVQGNI3Kba4W_FvlKa5ACWhGPrUs7Il3aUVFF1UBvA/exec';const API_KEY='e4bf7d5a8e4748f7ad971bd83a9cace9';
 try{const u=localStorage.getItem('lc3_api');if(u&&!/script\.google\.com\/macros\/s\/AKfycb/.test(API_URL))API_URL=u}catch(e){}
@@ -169,6 +178,7 @@ function askApi(){const u=(prompt('Dán địa chỉ ứng dụng web Apps Scrip
 const ld=k=>{try{return JSON.parse(localStorage.getItem('lc3_'+k))}catch(e){}};
 try{localStorage.removeItem('lc3_M')}catch(e){}
 let S=ld('S')||{khoa:'Khoa Sư phạm Khoa học Xã hội',admins:[{id:'lcht0001',mssv:'LCHT',name:'Liên Chi hội trưởng',role:'truong',pw0:'lienchi123',chis:[],poster:true}],chis:[],acts:[]},M={bch:[],posts:[]};
+let COVER='';const coverOK=x=>typeof x=='string'&&x.length<8e5&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(x),cfgD=()=>{const d={khoa:S.khoa,v:2};if(COVER)d.cover=COVER;return d};
 const PAGE=10,CN=['admins','chis','acts','reviews','fb','bch','posts'];
 const getA=n=>(n=='bch'||n=='posts'?M:S)[n],setA=(n,a)=>{(n=='bch'||n=='posts'?M:S)[n]=a};
 const FXN={chis:c=>{c.members=c.members||[];c.general=c.general||{};c.remarks=c.remarks||{};c.levels=c.levels||[{},{},{},{},{}]},acts:a=>{a.reg=a.reg||{};a.per=a.per||{};a.done=a.done||{};a.absent=a.absent||[];a.closed=!!a.closed;a.sum=!!a.sum;a.ck=a.ck||{}},posts:p=>{p.rx=p.rx||{};p.cm=p.cm||[];p.v=p.v||[]}},nop=()=>{};
@@ -215,7 +225,7 @@ async function api(a,body,o){
 const strip=d=>{delete d._r;return d};
 function applyEntity(n,r,initial){
  const docs=r.docs||{};
- if(n=='cfg'){const d=docs.main;if(d){strip(d);if(d.khoa)S.khoa=d.khoa}BASE.cfg.main=hsh(stab({khoa:S.khoa,v:2}));LOADED.cfg=true;REV[n]=r.rev;if(!initial&&d)softRender();return}
+ if(n=='cfg'){const d=docs.main;if(d){strip(d);if(d.khoa)S.khoa=d.khoa;COVER=coverOK(d.cover)?d.cover:''}BASE.cfg.main=hsh(stab(cfgD()));LOADED.cfg=true;REV[n]=r.rev;if(!initial&&d)softRender();return}
  const ids=Object.keys(docs);
  if(initial){
   if(!ids.length&&!r.rev){BASE[n]={};BASEJ[n]={};LOADED[n]=true;REV[n]=r.rev;return}   /* máy chủ còn trống: giữ dữ liệu mặc định để tải lên */
@@ -284,7 +294,7 @@ const save=()=>{clearTimeout(flT);flT=setTimeout(()=>flush(),600)},flush=()=>flP
 async function doFlush(){
  try{localStorage.setItem('lc3_S',JSON.stringify(S))}catch(e){}
  if(!API_OK())return;const ops=[],push=(o,undo)=>ops.push({o,undo});
- if(LOADED.cfg){const d={khoa:S.khoa,v:2},h=hsh(stab(d)),old=BASE.cfg.main;if(old!==h){BASE.cfg.main=h;push({c:'cfg',id:'main',d},()=>{BASE.cfg.main=old})}}
+ if(LOADED.cfg){const d=cfgD(),h=hsh(stab(d)),old=BASE.cfg.main;if(old!==h){BASE.cfg.main=h;push({c:'cfg',id:'main',d},()=>{BASE.cfg.main=old})}}
  for(const n of CN){if(!LOADED[n])continue;const seen={};
   for(const e of getA(n)){if(!e||!e.id)continue;seen[e.id]=1;if(e._o==null)e._o=nextO();
    if(n=='posts'){if(e.id in BASE.posts)continue;   /* bài mới: gửi chữ rồi gửi ảnh riêng; mọi thay đổi khác đi qua mutPost */
@@ -334,12 +344,18 @@ async function mutPost(id,fn){const cur=M.posts.find(x=>x.id==id);if(!cur){toast
  FXN.posts(cur);fn(cur);BASE.posts[id]=hsh(stab(encd('posts',cur)));
  (PF[id]=PF[id]||[]).push(fn);clearTimeout(PF[id].t);PF[id].t=setTimeout(()=>postSync(id),400);return true}
 function viewPost(id){if(!user)return;const p=M.posts.find(x=>x.id==id);if(!p)return;p.v=p.v||[];const u=user.id;if(p.v.includes(u))return;
- mutPost(id,q=>{q.v=q.v||[];if(!q.v.includes(u))q.v.push(u)});const e=$('#vw_'+id);if(e)e.textContent='👁 '+p.v.length+' lượt xem'}
+ mutPost(id,q=>{q.v=q.v||[];if(!q.v.includes(u))q.v.push(u)});const e=$('#vw_'+id);if(e)e.textContent=p.v.length+' lượt xem'}
 
 /* ----- Điểm danh (lưu trong Google Sheets) ----- */
-async function ckLoad(f,v){try{let b;if(f=='aid')b={aid:v};else{const ids=S.acts.filter(a=>!a.cid&&a.ck&&(a.ck.in||a.ck.out)).map(a=>a.id);if(!ids.length)return true;b={mid:v,aids:ids}}
- const j=await api('ckGet',b);j.docs.forEach(d=>CKS[d.id]=d);return true}catch(e){fbErr(e);return false}}
-async function ckPurge(id){try{await api('ckDel',{aid:id});Object.keys(CKS).forEach(k=>{if(k.startsWith(id+'_'))delete CKS[k]})}catch(e){}}
+async function ckLoad(f,v){try{
+ if(f=='aid'){const a=act(v);if(fsLive(a))await fsLoad(a);else{const j=await api('ckGet',{aid:v});j.docs.forEach(d=>CKS[d.id]=d)}return true}
+ const A=S.acts.filter(a=>!a.cid&&a.ck&&(a.ck.in||a.ck.out)),live=A.filter(fsLive),old=A.filter(a=>!fsLive(a));
+ await Promise.all([old.length?api('ckGet',{mid:v,aids:old.map(a=>a.id)}).then(j=>j.docs.forEach(d=>CKS[d.id]=d)):0,live.length?fsLoadMine(live,v):0]);return true}
+ catch(e){fbErr(e);return false}}
+async function ckPurge(id){const a=act(id),fs=!!(a&&a.ck&&a.ck.st=='fs');try{
+ if(fs&&(!a.ck.sync||a.ck.fsPend))await fsDel(fsIds(a).map(x=>fsName(id,x.rid)));
+ if(!fs||a.ck.sync)await api('ckDel',{aid:id});
+ Object.keys(CKS).forEach(k=>{if(k.startsWith(id+'_'))delete CKS[k]})}catch(e){}}
 async function ckStrip(id){let n=0;try{const j=await api('ckStrip',{aid:id});n=j.n||0;Object.keys(CKS).forEach(k=>{if(k.startsWith(id+'_'))delete CKS[k].photo})}catch(e){fbErr(e)}return n}
 
 /* ----- Sao lưu và nhập dữ liệu ----- */
@@ -410,7 +426,7 @@ function renderLogin(){const ad=role=='ad',hv=role=='hv';
  :`<div class="f"><label for="ln">${ad?'Họ và tên hoặc MSSV':'Mã số sinh viên'}</label><input id="ln"></div><div class="f"><label for="lp">Mật khẩu</label><input id="lp" type="password" onkeydown="if(event.key==='Enter')login()"></div>`}
  <button class="p" style="width:100%" id="lb" onclick="login()">Đăng nhập</button>
  ${ad?'<div style="text-align:center;margin-top:10px"><button class="fgl" onclick="openForgot()">Quên mật khẩu?</button></div><div class="hint">Liên Chi hội trưởng đăng nhập lần đầu: tên “Liên Chi hội trưởng”, mật khẩu mặc định “lienchi123”. Hãy đổi mật khẩu và thiết lập mã khôi phục tại mục Quyền riêng tư sau khi đăng nhập.</div>':''}
- <button style="width:100%;margin-top:12px" onclick="renderPub()">← Về trang thông tin hoạt động</button>${themeUI()}<div class="ver" style="color:var(--mute)">Phiên bản v4.0.1</div></div>`}
+ <button style="width:100%;margin-top:12px" onclick="renderPub()">← Về trang thông tin hoạt động</button>${themeUI()}<div class="ver" style="color:var(--mute)">Phiên bản v4.0.6</div></div>`}
 async function login(){const b=$('#lb');b.disabled=true;const v=s=>($(s)||{}).value||'';
  try{await pull('all');await ensurePw();
   if(role=='hv'){const n=nk(v('#ln')),c=v('#lc').trim(),m=allMem().find(x=>nk(x.name)==n&&x.mssv==c);if(!m){toast('Tên và MSSV chưa khớp với danh sách chi hội.');return}user={t:'hv',id:m.id}}
@@ -437,12 +453,12 @@ function render(){if(!user)return;if(!cur()){logout();return}
  const t=user.t,NAV=navFor(),keys=NAV.flatMap(g=>g.s?g.s.map(s=>s[0]):[g.k]);
  if(!keys.includes(view))view='posts';if(view!='posts')pimgs=[];saveSess();
  const V={bch:vBch,posts:vPosts,chis:vChis,chinew:vChiNew,acts:t=='ad'?vActsAd:t=='ch'?vActsCh:vHv,actsown:vActsCh,actnew:vActNew,ach:vAch,rank:vAch,adm:vAdm,admnew:vAdmNew,mem:vMem,memimp:vMemImp,inbox:vInbox,fb:vFb,rev:vRev,noti:vNoti,priv:vPriv};
- const sc=($('.navs')||{}).scrollTop||0,sy=window.scrollY,same=lastV==view;lastV=view;
+ const sc=($('.navs')||{}).scrollTop||0,sy=window.scrollY,as=($('#app aside')||{}).scrollTop||0,ms=($('#app main')||{}).scrollTop||0,same=lastV==view;lastV=view;
  $('#app').classList.toggle('navoff',!navOpen);
- $('#app').innerHTML=`<aside><button class="navx" onclick="tgNav()" title="Đóng menu" aria-label="Đóng menu">✕ Đóng menu</button>${logoImg()}<h2>${t=='ad'?esc(S.khoa):'Chi hội '+esc(chi(t=='ch'?user.id:mem(user.id).cid).name)}</h2><div class="who">${ROLE[rl()]}: ${esc(dispName())}</div>
+ $('#app').innerHTML=`<aside><button class="navx" onclick="tgNav()" title="Đóng menu" aria-label="Đóng menu">✕</button>${logoImg()}<h2>${t=='ad'?esc(S.khoa):'Chi hội '+esc(chi(t=='ch'?user.id:mem(user.id).cid).name)}</h2><div class="who">${ROLE[rl()]}: ${esc(dispName())}</div>
  <div class="navs">${NAV.map(g=>g.s?`<button class="nav ${g.s.some(s=>s[0]==view)?'on':''}" onclick="tgG('${g.k}')"><span>${g.l}</span><span>${openG.has(g.k)?'▾':'▸'}</span></button>${openG.has(g.k)?g.s.map(s=>`<button class="nav sub ${view==s[0]?'on':''}" onclick="view='${s[0]}';render()">${s[1]}</button>`).join(''):''}`:`<button class="nav ${view==g.k?'on':''}" onclick="view='${g.k}';render()">${g.l}</button>`).join('')}</div>
- <div class="bot">${themeUI()}${isT()?`<button class="o" onclick="ask('Đổi tên Liên Chi hội','Tên mới (VD: Khoa Sư phạm Khoa học Xã hội)',S.khoa,v=>{if(!v)return false;S.khoa=v;save();render()})">Đổi tên Liên Chi hội</button>`:''}${isM()?`<button class="o" onclick="backup(this)">Sao lưu dữ liệu</button>`:''}${isT()?`<button class="o" onclick="importBk()">Nhập dữ liệu từ bản sao lưu cũ</button>`:''}<button class="o" onclick="logout()">Đăng xuất</button><div class="ver">Phiên bản v4.0.1</div></div></aside><main><button class="menubtn" onclick="tgNav()" aria-label="Mở menu">☰ Menu</button>${V[view]()}</main>`;
- const nv=$('.navs');if(nv)nv.scrollTop=sc;if(same)window.scrollTo(0,sy);
+ <div class="bot">${themeUI()}${isT()?`<button class="o" onclick="ask('Đổi tên Liên Chi hội','Tên mới (VD: Khoa Sư phạm Khoa học Xã hội)',S.khoa,v=>{if(!v)return false;S.khoa=v;save();render()})">Đổi tên Liên Chi hội</button>`:''}${isM()?`<button class="o" onclick="backup(this)">Sao lưu dữ liệu</button>`:''}${isT()?`<button class="o" onclick="importBk()">Nhập dữ liệu từ bản sao lưu cũ</button>`:''}<button class="o" onclick="logout()">Đăng xuất</button><div class="ver">Phiên bản v4.0.6</div></div></aside><main><button class="menubtn" onclick="tgNav()" aria-label="Mở menu">☰</button>${V[view]()}</main>`;
+ const nv=$('.navs');if(nv)nv.scrollTop=sc;const ae=$('#app aside'),me=$('#app main');if(ae)ae.scrollTop=as;if(me&&same)me.scrollTop=ms;if(same)window.scrollTo(0,sy);
 clampFix()}
 function clampFix(){document.querySelectorAll('.cap.cl').forEach(e=>{if(e.nextElementSibling&&e.scrollHeight>e.clientHeight+1)e.nextElementSibling.hidden=false})}
 
@@ -455,9 +471,13 @@ const delBch=id=>{M.bch=M.bch.filter(b=>b.id!=id);save('M');render()},delPost=id
 
 /* ----- Trang thông tin: bài viết ----- */
 const grid=p=>{const im=p.imgs||[],n=im.length;return n?`<div class="pg g${Math.min(n,4)}">${im.slice(0,4).map((s,i)=>`<div class="pc" onclick="event.stopPropagation();lbOpen('${p.id}',${i})"><img src="${s}" alt="Ảnh ${i+1}">${i==3&&n>4?`<span class="more">+${n-4}</span>`:''}</div>`).join('')}</div>`:''};
-const post=p=>`<div class="card" onclick="viewPost('${p.id}')"><div class="row" style="align-items:center;flex-wrap:nowrap"><div class="av" style="font-size:13px">BCH</div><div style="flex:1"><strong>${BCH_NAME}</strong><div class="hint" style="margin:0">${ft(p.at)}</div></div>${canPost()&&(isT()||p.aid==user.id)?`<button class="d s" onclick="event.stopPropagation();delPost('${p.id}')">Xóa</button>`:''}</div>
- ${p.text?`<div class="cap ${openP.has(p.id)?'':'cl'}" id="cp_${p.id}">${esc(p.text)}</div><button class="lnk" hidden onclick="more('${p.id}',this)">Xem thêm</button>`:''}${grid(p)}<div class="hint" id="vw_${p.id}" style="margin:10px 0 0">👁 ${(p.v||[]).length} lượt xem</div>${ix(p)}</div>`;
-function vPosts(){return `<h1>Thông tin hoạt động</h1><p class="sub">Các bài viết về hoạt động của ${esc(S.khoa)}.</p>
+function coverShrink(f){return new Promise(r=>{const i=new Image,u=URL.createObjectURL(f);i.onload=()=>{const W=1200,H=400,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);const k=Math.max(W/i.width,H/i.height),w=i.width*k,h=i.height*k;x.drawImage(i,(W-w)/2,(H-h)/2,w,h);URL.revokeObjectURL(u);r(c.toDataURL('image/jpeg',.78))};i.onerror=()=>r('');i.src=u})}
+async function setCover(el){const f=el.files[0];el.value='';if(!f)return;if(!canPost()){toast('Chỉ Ủy viên được phân công đăng bài mới đổi được ảnh bìa.');return}const d=await coverShrink(f);if(!d){toast('Không đọc được ảnh này.');return}if(!coverOK(d)){toast('Ảnh bìa quá nặng, hãy chọn ảnh khác.');return}COVER=d;save();rerender();toast('Đã đổi ảnh bìa.')}
+function delCover(){if(!canPost()||!COVER)return;COVER='';save();rerender();toast('Đã xóa ảnh bìa.')}
+const coverCard=()=>`<div class="card cvr"><div class="cv" role="img" aria-label="Ảnh bìa Liên chi hội"${coverOK(COVER)?` style="background-image:url('${COVER}')"`:''}>${canPost()?`<div class="cvb"><input type="file" id="cvf" accept="image/*" hidden onchange="setCover(this)"><button type="button" onclick="$('#cvf').click()">📷 Đổi ảnh bìa</button>${COVER?'<button type="button" onclick="delCover()">Xóa</button>':''}</div>`:''}</div><div class="pf"><img class="pfl" src="${DEF_LOGO}" alt="Logo Hội Sinh viên"><div class="pn"><strong>${esc(S.khoa)}</strong><span>${BCH_NAME}</span></div></div></div>`;
+const post=p=>`<div class="card" onclick="viewPost('${p.id}')"><div class="row" style="align-items:center;flex-wrap:nowrap"><img class="av" src="${DEF_LOGO}" alt="Logo Hội Sinh viên" style="object-fit:contain;background:#fff;border:1px solid var(--line)"><div style="flex:1"><strong>${BCH_NAME}</strong><div class="hint" style="margin:0">${ft(p.at)}</div></div>${canPost()&&(isT()||p.aid==user.id)?`<button class="d s" onclick="event.stopPropagation();delPost('${p.id}')">Xóa</button>`:''}</div>
+ ${p.text?`<div class="cap ${openP.has(p.id)?'':'cl'}" id="cp_${p.id}">${esc(p.text)}</div><button class="lnk" hidden onclick="more('${p.id}',this)">Xem thêm</button>`:''}${grid(p)}<div class="hint" id="vw_${p.id}" style="margin:10px 0 0">${(p.v||[]).length} lượt xem</div>${ix(p)}</div>`;
+function vPosts(){return `${coverCard()}<h1>Thông tin hoạt động</h1><p class="sub">Các bài viết về hoạt động của ${esc(S.khoa)}.</p>
  ${canPost()?`<div class="card"><label for="pt">Viết bài mới (đăng với tên ${BCH_NAME})</label><textarea id="pt" rows="3" placeholder="Chia sẻ hoạt động của Liên chi hội..."></textarea><div class="emo">${EMO.map(e=>`<button type="button" aria-label="Chèn biểu tượng" onclick="emo(this.textContent)">${e}</button>`).join('')}</div><div id="pp"></div><div class="row sp" style="margin-top:10px"><input type="file" id="pf" accept="image/*" multiple style="width:auto" onchange="stage(this)"><button class="p" onclick="addPost()">Đăng bài</button></div></div>`:''}
  ${M.posts.map(post).join('')||'<div class="card" style="color:var(--mute)">Chưa có bài viết nào.</div>'}
  ${PG.more?'<div style="text-align:center;margin:12px 0"><button onclick="morePosts(this)">Xem thêm bài viết cũ</button></div>':''}`}
@@ -478,7 +498,7 @@ const lbShow=()=>{$('#lbImg').src=lb.im[lb.i];$('#lbN').textContent=(lb.t?lb.t[l
 function renderPub(){scr='pub';$('#login').hidden=true;$('#app').hidden=true;const pb=$('#pub');pb.hidden=false;
  pb.innerHTML=`<header class="ph">${logoImg()}<div class="pt"><strong>${esc(S.khoa)}</strong><span>Trang thông tin Liên Chi hội</span></div><div class="pa">${themeUI()}<button class="p" onclick="goLogin()">Đăng nhập</button></div></header>
  <div class="ptab"><button class="${pubView=='posts'?'on':''}" onclick="pubView='posts';renderPub()">Thông tin hoạt động</button><button class="${pubView=='bch'?'on':''}" onclick="pubView='bch';renderPub()">Ban chấp hành</button></div>
- <main class="pm">${pubView=='bch'?vBch():vPosts()}</main><div class="pver">Phiên bản v4.0.1</div>`;clampFix()}
+ <main class="pm">${pubView=='bch'?vBch():vPosts()}</main><div class="pver">Phiên bản v4.0.6</div>`;clampFix()}
 function goLogin(){scr='login';$('#pub').hidden=true;$('#login').hidden=false;renderLogin()}
 const needLogin=()=>{toast('Vui lòng đăng nhập để tương tác với bài viết.');goLogin()};
 
@@ -671,6 +691,51 @@ function vMemImp(){return `<h1>Thêm / tải danh sách hội viên</h1><p class
 
 /* ----- v2.3.3: điểm danh bằng mã QR và ảnh khuôn mặt ----- */
 const PHN={in:'đầu buổi',out:'cuối buổi'},CKS={},ckS={a:'',ph:'',live:false,stream:null,photo:'',last:'',bd:null,cv:null};
+/* ----- v4.0.6: điểm danh lưu tạm trên Firestore (gọi REST, không cần thư viện) -----
+   Mỗi lượt điểm danh = 1 tài liệu ck/{mã hoạt động}/r/{buổi}_{mã QR riêng}: mỗi hoạt động một nhánh riêng, tài liệu đặt tên bằng mã QR
+   khó đoán nên không cần cho phép liệt kê. Đồng bộ xong: chuyển dữ liệu chữ sang Drive rồi xóa sạch nhánh của hoạt động trên Firestore.
+   Cấu hình: dán projectId và apiKey (Firebase > Cài đặt dự án > Ứng dụng web). Để trống thì điểm danh vẫn chạy qua Drive như cũ.
+   Quy tắc bảo mật Firestore cần dán (Firestore > Rules):
+   rules_version='2';
+   service cloud.firestore { match /databases/{database}/documents {
+     match /ck/{aid}/r/{rid} {
+       allow get: if true;
+       allow create: if rid.matches('^(in|out)_[A-Za-z0-9]{6,32}$') && request.resource.data.keys().hasOnly(['aid','mid','ph','at','photo']) && request.resource.data.photo.size() < 50000;
+       allow delete: if true;
+       allow list, update: if false; } } }                                                                      */
+const FS_CFG={projectId:'diem-danh-dab7e',apiKey:'AIzaSyD-ogd--CLi7IBeu4J2fJZDNjZAWkAXSHc'};
+const FS_OK=()=>!!(FS_CFG.projectId&&FS_CFG.apiKey),fsLive=a=>!!(a&&a.ck&&a.ck.st=='fs'&&!a.ck.sync);
+const fsBase=()=>'https://firestore.googleapis.com/v1/projects/'+FS_CFG.projectId+'/databases/(default)/documents',
+ fsName=(aid,rid)=>'projects/'+FS_CFG.projectId+'/databases/(default)/documents/ck/'+aid+'/r/'+rid;
+const fsMsg=c=>c==403||c==401?'Firestore từ chối (hãy kiểm tra Quy tắc bảo mật và API key).':c==404?'Chưa tạo cơ sở dữ liệu Firestore trong dự án.':'Yêu cầu gửi Firestore không hợp lệ ('+c+').';
+async function fsCall(path,body){if(!FS_OK())throw new Error('Chưa cấu hình Firestore (FS_CFG) trong file.');let err;
+ for(let i=0;i<5;i++){
+  try{const r=await fetch(fsBase()+path+(path.includes('?')?'&':'?')+'key='+encodeURIComponent(FS_CFG.apiKey),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+   if(r.ok)return await r.json();
+   if(r.status==409)return{exists:true};
+   if(r.status>=400&&r.status<500&&r.status!=429)throw Object.assign(new Error(fsMsg(r.status)),{fatal:true,status:r.status});
+   err=new Error('Firestore '+r.status)}
+  catch(e){if(e.fatal)throw e;err=e}
+  await wait(Math.min(8000,400*Math.pow(2,i))*(.5+Math.random()))}   /* chờ tăng dần, lệch ngẫu nhiên để 1000 máy không thử lại cùng lúc */
+ throw err}
+async function fsGet(names,mask){const out=[],ch=[];for(let i=0;i<names.length;i+=100)ch.push(names.slice(i,i+100));
+ for(let i=0;i<ch.length;i+=4)await Promise.all(ch.slice(i,i+4).map(async c=>{const b={documents:c};if(mask)b.mask={fieldPaths:mask};const j=await fsCall(':batchGet',b);(Array.isArray(j)?j:[]).forEach(x=>{if(x.found)out.push(x.found)})}));
+ return out}
+async function fsDel(names){let n=0;for(let i=0;i<names.length;i+=200){const c=names.slice(i,i+200);await fsCall(':commit',{writes:c.map(x=>({delete:x}))});n+=c.length}return n}
+const fsVal=v=>v?(v.stringValue!=null?v.stringValue:v.integerValue!=null?+v.integerValue:''):'',
+ fsDoc=x=>{const f=x.fields||{},o={};for(const k in f)o[k]=fsVal(f[k]);return o},
+ fsIds=a=>{const L=[];ckUsed(a).forEach(p=>{const t=a.ck[p].tk||{};for(const m in t)L.push({p,mid:m,rid:p+'_'+t[m]})});return L};
+async function fsPut(d,tk){const rid=d.ph+'_'+tk;
+ try{await fsCall('/ck/'+encodeURIComponent(d.aid)+'/r?documentId='+encodeURIComponent(rid),{fields:{aid:{stringValue:d.aid},mid:{stringValue:d.mid},ph:{stringValue:d.ph},at:{integerValue:String(d.at)},photo:{stringValue:d.photo||''}}})}
+ catch(e){let ok=false;try{ok=(await fsGet([fsName(d.aid,rid)],['at'])).length>0}catch(_){}if(!ok)throw e}}   /* đã có sẵn (gửi lại) thì coi như thành công */
+/* Quản trị: chỉ tải những lượt chưa có trong máy (tài liệu không đổi nên không cần tải lại, đỡ tốn lượt đọc) */
+async function fsLoad(a){const L=fsIds(a).filter(x=>!CKS[a.id+'_'+x.p+'_'+x.mid]);if(!L.length)return;const by={};L.forEach(x=>by[fsName(a.id,x.rid)]=x);
+ (await fsGet(Object.keys(by))).forEach(r=>{const x=by[r.name];if(!x)return;const d=fsDoc(r),k=a.id+'_'+x.p+'_'+x.mid;CKS[k]={id:k,aid:a.id,mid:x.mid,ph:x.p,at:d.at,photo:d.photo||''}})}
+/* Hội viên: chỉ hỏi đúng tài liệu của mình, không tải ảnh */
+async function fsLoadMine(A,mid){const by={};A.forEach(a=>ckUsed(a).forEach(p=>{const t=a.ck[p].tk&&a.ck[p].tk[mid];if(t&&!CKS[a.id+'_'+p+'_'+mid])by[fsName(a.id,p+'_'+t)]={a,p}}));const ns=Object.keys(by);if(!ns.length)return;
+ (await fsGet(ns,['aid','mid','ph','at'])).forEach(r=>{const x=by[r.name];if(!x)return;const d=fsDoc(r),k=x.a.id+'_'+x.p+'_'+mid;CKS[k]={id:k,aid:x.a.id,mid,ph:x.p,at:d.at}})}
+/* Xóa các tài liệu của hoạt động trên Firestore (những lượt đã tải); trả về số đã xóa, -1 nếu lỗi */
+async function fsClean(a){try{const L=Object.values(CKS).filter(d=>d.aid==a.id&&a.ck[d.ph]&&a.ck[d.ph].tk&&a.ck[d.ph].tk[d.mid]);if(L.length)await fsDel(L.map(d=>fsName(a.id,d.ph+'_'+a.ck[d.ph].tk[d.mid])));return L.length}catch(e){fbErr(e);return -1}}
 const tkn=()=>{try{return[...crypto.getRandomValues(new Uint8Array(6))].map(x=>x.toString(36).padStart(2,'0')).join('')}catch(e){return uid()+uid()}};
 const hm=t=>{const d=new Date(t);return p2(d.getHours())+':'+p2(d.getMinutes())};
 const ckUsed=a=>['in','out'].filter(p=>a.ck&&a.ck[p]&&a.ck[p].tk);
@@ -678,23 +743,33 @@ function ckInit(){if(user&&user.t=='hv')ckLoad('mid',user.id).then(()=>{if(user)
 function ckTokens(a,p){const s=a.ck[p];s.tk=s.tk||{};let n=0;S.chis.forEach(c=>c.members.forEach(m=>{if(a.reg[m.id]=='ok'&&!s.tk[m.id]){s.tk[m.id]=tkn();n++}}));return n}
 function ckAuto(a,m){['in','out'].forEach(p=>{const s=a.ck&&a.ck[p];if(s&&s.tk&&!s.tk[m])s.tk[m]=tkn()})}
 function ckToggle(id,p){const a=act(id);if(!a||!canEd(a))return;a.ck=a.ck||{};const s=a.ck[p]=a.ck[p]||{on:false,tk:{},t:0};
- if(!s.on){if(ymd()<a.date){toast('Chưa tới ngày diễn ra hoạt động ('+fd(a.date)+').');return}ckTokens(a,p);s.on=true;s.t=Date.now()}else s.on=false;
+ if(!s.on){if(ymd()<a.date){toast('Chưa tới ngày diễn ra hoạt động ('+fd(a.date)+').');return}a.ck.st=a.ck.st||(FS_OK()?'fs':'gs');if(a.ck.st=='fs'&&a.ck.sync){toast('Hoạt động này đã đồng bộ và chốt điểm danh, không mở lại được.');return}if(a.ck.st=='fs'&&!FS_OK()){toast('Điểm danh của hoạt động này lưu trên Firestore nhưng file chưa có cấu hình Firestore.');return}ckTokens(a,p);s.on=true;s.t=Date.now()}else s.on=false;
  save();render();ckLoad('aid',id).then(softRender);toast(s.on?'Đã cho phép điểm danh '+PHN[p]+'. Hội viên đã được duyệt có thể quét mã QR.':'Đã đóng điểm danh '+PHN[p]+'.')}
 const ckRefresh=id=>ckLoad('aid',id).then(()=>{render();toast('Đã làm mới dữ liệu điểm danh.')});
 function ckAdm(a){const ck=a.ck||{};return `<div style="border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0"><strong>Điểm danh</strong> ${ck.sync?`<span class="chip ok">Đã đồng bộ ${ft(ck.sync)}</span>`:''}
- <p class="hint" style="margin:4px 0 10px">Khi tới ngày hoạt động, bấm “Cho phép điểm danh”: hệ thống tạo mã QR riêng cho từng hội viên đã được duyệt. Hội viên đăng nhập, quét mã QR và chụp ảnh khuôn mặt. Điểm danh đầu buổi và cuối buổi làm tương tự. Xong hoạt động, bấm “Đồng bộ điểm danh”: hệ thống tính có mặt, vắng mặt rồi xóa ảnh khuôn mặt, chỉ giữ dữ liệu chữ.</p>
+ <p class="hint" style="margin:4px 0 10px">Khi tới ngày hoạt động, bấm “Cho phép điểm danh”: hệ thống tạo mã QR riêng cho từng hội viên đã được duyệt. Hội viên đăng nhập, quét mã QR và chụp ảnh khuôn mặt. Điểm danh đầu buổi và cuối buổi làm tương tự. Xong hoạt động, bấm “Đóng điểm danh”, chờ khoảng 1 phút rồi bấm “Đồng bộ điểm danh”: hệ thống tính có mặt, vắng mặt, chuyển dữ liệu chữ sang Drive rồi xóa ảnh khuôn mặt (và dữ liệu tạm trên Firestore nếu có).</p>
  <div class="row">${['in','out'].map(p=>{const s=ck[p]||{};return `<button class="s ${s.on?'d':'p'}" onclick="ckToggle('${a.id}','${p}')">${s.on?'Đóng':'Cho phép'} điểm danh ${PHN[p]}</button>`}).join('')}<button class="s" onclick="qrOpen('${a.id}')">Mã QR hội viên</button><button class="s" onclick="ckRefresh('${a.id}')">Làm mới</button><button class="s p" onclick="ckSync('${a.id}')">Đồng bộ điểm danh</button></div>${ckTable(a)}</div>`}
 function ckTable(a){const ph=ckUsed(a);if(!ph.length)return'<p class="hint" style="margin:8px 0 0">Chưa mở điểm danh.</p>';const rows=[];S.chis.forEach(c=>c.members.forEach(m=>{if(a.reg[m.id]=='ok')rows.push({c,m})}));
  const cell=(p,m)=>{const d=CKS[a.id+'_'+p+'_'+m.id];return d?`${d.photo?`<img class="thumb" style="height:38px;margin:0 6px 0 0;vertical-align:middle" src="${d.photo}" alt="Ảnh điểm danh" onclick="ckLb('${a.id}','${m.id}')">`:'✓ '}${hm(d.at)}`:'<span style="color:var(--mute)">—</span>'};
  const sum=ph.map(p=>PHN[p]+': '+rows.filter(r=>CKS[a.id+'_'+p+'_'+r.m.id]).length+'/'+rows.length).join(' · ');
  return `<div class="hint" style="margin:10px 0 4px">Đã điểm danh — ${sum}</div><div class="tw"><table class="t"><tr><th>Chi hội</th><th>MSSV</th><th>Họ và tên</th>${ph.map(p=>`<th>${PHN[p]}</th>`).join('')}</tr>${rows.map(r=>`<tr><td>${esc(r.c.name)}</td><td>${esc(r.m.mssv)}</td><td>${esc(r.m.name)}</td>${ph.map(p=>`<td>${cell(p,r.m)}</td>`).join('')}</tr>`).join('')||'<tr><td colspan="9">Chưa có hội viên được duyệt.</td></tr>'}</table></div>`}
 function ckLb(aid,mid){const t=[],im=[];['in','out'].forEach(p=>{const d=CKS[aid+'_'+p+'_'+mid];if(d&&d.photo){im.push(d.photo);t.push(mem(mid).name+' ('+PHN[p]+')')}});if(!im.length)return;lb={im,i:0,t};lbShow();dLb.showModal()}
-/* v3.0.2: sau khi đồng bộ, xóa ảnh khuôn mặt, chỉ giữ dữ liệu chữ (hội viên, buổi, giờ điểm danh) */
-async function ckSync(id){const a=act(id);if(!a||!canEd(a))return;const ph=ckUsed(a);if(!ph.length){toast('Chưa có dữ liệu điểm danh để đồng bộ.');return}
- await ckLoad('aid',id);if(!Object.keys(CKS).some(k=>k.startsWith(id+'_'))){toast('Chưa có hội viên nào điểm danh.');return}
- if(!confirm('Đồng bộ điểm danh: hội viên được duyệt và có điểm danh '+ph.map(p=>PHN[p]).join(' và ')+' được tính là tham gia, còn lại là vắng mặt. Kết quả này sẽ ghi đè kết quả mà Chi hội trưởng đã ghi nhận cho phong trào. Sau khi đồng bộ, toàn bộ ảnh khuôn mặt của phong trào này sẽ bị xóa vĩnh viễn, chỉ giữ dữ liệu chữ (ai điểm danh, lúc mấy giờ). Hãy xem ảnh đối chiếu xong rồi mới đồng bộ. Tiếp tục?'))return;
+/* v4.0.6: điểm danh lưu tạm trên Firestore; đồng bộ xong chuyển dữ liệu chữ sang Drive rồi xóa sạch Firestore (kể cả ảnh) */
+async function ckSync(id){const a=act(id);if(!a||!canEd(a))return;const fs=!!(a.ck&&a.ck.st=='fs');
+ if(fs&&a.ck.sync){await ckLoad('aid',id);if(a.ck.fsPend){const n=await fsClean(a);if(n>=0){delete a.ck.fsPend;save();render();toast('Đã dọn xong Firestore ('+n+' bản ghi).')}}else toast('Hoạt động này đã đồng bộ: dữ liệu chữ nằm trên Drive, Firestore đã trống.');return}
+ const ph=ckUsed(a);if(!ph.length){toast('Chưa có dữ liệu điểm danh để đồng bộ.');return}
+ if(fs&&ph.some(p=>a.ck[p].on)){toast('Hãy bấm “Đóng điểm danh” các buổi đang mở, chờ khoảng 1 phút để các máy kịp cập nhật, rồi mới đồng bộ.');return}
+ if(!(await ckLoad('aid',id))){toast('Chưa tải được dữ liệu điểm danh nên chưa đồng bộ. Hãy kiểm tra mạng rồi thử lại.');return}
+ const ks=Object.keys(CKS).filter(k=>k.startsWith(id+'_'));if(!ks.length){toast('Chưa có hội viên nào điểm danh.');return}
+ if(!confirm('Đồng bộ điểm danh: hội viên được duyệt và có điểm danh '+ph.map(p=>PHN[p]).join(' và ')+' được tính là tham gia, còn lại là vắng mặt. Kết quả này sẽ ghi đè kết quả mà Chi hội trưởng đã ghi nhận cho phong trào. '+(fs?'Dữ liệu chữ (ai điểm danh, lúc mấy giờ) sẽ được chuyển sang Drive, sau đó toàn bộ bản ghi và ảnh khuôn mặt trên Firestore sẽ bị xóa vĩnh viễn. ':'Sau khi đồng bộ, toàn bộ ảnh khuôn mặt của phong trào này sẽ bị xóa vĩnh viễn, chỉ giữ dữ liệu chữ (ai điểm danh, lúc mấy giờ). ')+'Hãy xem ảnh đối chiếu xong rồi mới đồng bộ. Tiếp tục?'))return;
+ if(fs){const docs=ks.map(k=>{const d=CKS[k];return{id:d.id,aid:d.aid,mid:d.mid,ph:d.ph,at:d.at}});
+  try{for(let k=0;k<docs.length;k+=60)await api('ckPut',{docs:docs.slice(k,k+60)})}
+  catch(e){fbErr(e);toast('Chưa chuyển được dữ liệu sang Drive nên CHƯA đồng bộ. Dữ liệu trên Firestore vẫn còn nguyên, hãy thử lại.');return}}
  let np=0,nv=0,nc=0;S.chis.forEach(c=>{const ok=c.members.filter(m=>a.reg[m.id]=='ok');if(!ok.length)return;const ids=c.members.map(m=>m.id),ab=ok.filter(m=>!ph.every(p=>CKS[id+'_'+p+'_'+m.id])).map(m=>m.id);a.absent=a.absent.filter(x=>!ids.includes(x)).concat(ab);a.done[c.id]=ab.length?'partial':'full';np+=ok.length-ab.length;nv+=ab.length;nc++});
- ph.forEach(p=>a.ck[p].on=false);a.ck.sync=Date.now();save();const nx=await ckStrip(id);render();toast(`Đã đồng bộ: ${np} có mặt, ${nv} vắng mặt (${nc} chi hội). Đã xóa ${nx} ảnh khuôn mặt, chỉ giữ dữ liệu chữ.`)}
+ ph.forEach(p=>a.ck[p].on=false);a.ck.sync=Date.now();if(fs)a.ck.fsPend=1;save();
+ let nx=0,warn='';if(fs){const n=await fsClean(a);if(n>=0){nx=n;delete a.ck.fsPend;save()}else warn=' Chưa xóa hết trên Firestore, hãy bấm “Đồng bộ điểm danh” lần nữa để dọn.'}else nx=await ckStrip(id);
+ ks.forEach(k=>{if(CKS[k])delete CKS[k].photo});render();
+ toast(`Đã đồng bộ: ${np} có mặt, ${nv} vắng mặt (${nc} chi hội). `+(fs?`Đã chuyển dữ liệu chữ sang Drive và xóa ${nx} bản ghi (kể cả ảnh khuôn mặt) trên Firestore.`:`Đã xóa ${nx} ảnh khuôn mặt, chỉ giữ dữ liệu chữ.`)+warn)}
 /* Mã QR */
 function qrSvg(text){if(typeof qrcode!='function')return'<span class="hint">Chưa tải được thư viện tạo mã QR.</span>';const q=qrcode(0,'M');q.addData(text);q.make();const n=q.getModuleCount();let d='';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+=`M${c+2} ${r+2}h1v1h-1z`;return `<svg viewBox="0 0 ${n+4} ${n+4}" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges" role="img" aria-label="Mã QR"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`}
 let qrA='',qrF='';
@@ -735,7 +810,7 @@ function ckPhoto(u){if(!u){toast('Không đọc được ảnh.');return}ckS.pho
 async function ckFile(el){const f=el.files[0];if(f)ckPhoto(await shrink(f,360,.6))}
 async function ckRetake(){ckS.photo='';$('#ckP').style.display='none';$('#ckCm').style.display='';ckBtns();await ckCam('user')}
 async function ckSend(){const a=act(ckS.a),s=a&&a.ck&&a.ck[ckS.ph];if(!s||!s.on){toast('Điểm danh đã được đóng.');return}const b=$('#ckSend');b.disabled=true;
- try{const id=ckS.a+'_'+ckS.ph+'_'+user.id,d={id,aid:ckS.a,mid:user.id,ph:ckS.ph,at:Date.now(),photo:ckS.photo};if(d.photo&&d.photo.length>48000)d.photo=await reshrink(d.photo,280,.5);await api('ckPut',{d});CKS[id]=d;dCk.close();toast('Đã điểm danh '+PHN[ckS.ph]+'.');rerender()}
+ try{const id=ckS.a+'_'+ckS.ph+'_'+user.id,d={id,aid:ckS.a,mid:user.id,ph:ckS.ph,at:Date.now(),photo:ckS.photo};if(d.photo&&d.photo.length>48000)d.photo=await reshrink(d.photo,280,.5);if(a.ck.st=='fs')await fsPut(d,s.tk[user.id]);else await api('ckPut',{d});CKS[id]=d;dCk.close();toast('Đã điểm danh '+PHN[ckS.ph]+'.');rerender()}
  catch(e){fbErr(e);b.disabled=false}}
 
 /* ----- Xuất PDF ----- */
